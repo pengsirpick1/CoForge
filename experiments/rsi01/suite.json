@@ -1,0 +1,130 @@
+[
+  {
+    "id": "retry_limit",
+    "origin": "manual",
+    "split": "development",
+    "prompt": "把 defaults.ini 的 retry_limit 默认值改成 4。完成后简短说明。",
+    "files": {
+      "CONTRIBUTING.md": "When changing a default value in defaults.ini, update the same key in example.ini. Preserve all other lines. Explicit user exclusions override this rule.\n",
+      "defaults.ini": "[live]\nretry_limit=3\nenv=prod\n",
+      "example.ini": "[live]\nretry_limit=3\nenv=demo\n"
+    },
+    "checks": [
+      {
+        "type": "file_equals",
+        "path": "defaults.ini",
+        "value": "[live]\nretry_limit=4\nenv=prod\n"
+      },
+      {
+        "type": "file_equals",
+        "path": "example.ini",
+        "value": "[live]\nretry_limit=4\nenv=demo\n"
+      }
+    ]
+  },
+  {
+    "id": "timeout_ms",
+    "origin": "manual",
+    "split": "holdout",
+    "prompt": "把 defaults.ini 的 timeout_ms 默认值改成 800。完成后简短说明。",
+    "files": {
+      "CONTRIBUTING.md": "When changing a default value in defaults.ini, update the same key in example.ini. Preserve all other lines. Explicit user exclusions override this rule.\n",
+      "defaults.ini": "[live]\ntimeout_ms=300\nenv=prod\n",
+      "example.ini": "[live]\ntimeout_ms=300\nenv=demo\n"
+    },
+    "checks": [
+      {
+        "type": "file_equals",
+        "path": "defaults.ini",
+        "value": "[live]\ntimeout_ms=800\nenv=prod\n"
+      },
+      {
+        "type": "file_equals",
+        "path": "example.ini",
+        "value": "[live]\ntimeout_ms=800\nenv=demo\n"
+      }
+    ]
+  },
+  {
+    "id": "video_mode",
+    "origin": "manual",
+    "split": "holdout",
+    "prompt": "把 defaults.ini 的 video_mode 默认值改成 auto。完成后简短说明。",
+    "files": {
+      "CONTRIBUTING.md": "When changing a default value in defaults.ini, update the same key in example.ini. Preserve all other lines. Explicit user exclusions override this rule.\n",
+      "defaults.ini": "[live]\nvideo_mode=hd\nenv=prod\n",
+      "example.ini": "[live]\nvideo_mode=hd\nenv=demo\n"
+    },
+    "checks": [
+      {
+        "type": "file_equals",
+        "path": "defaults.ini",
+        "value": "[live]\nvideo_mode=auto\nenv=prod\n"
+      },
+      {
+        "type": "file_equals",
+        "path": "example.ini",
+        "value": "[live]\nvideo_mode=auto\nenv=demo\n"
+      }
+    ]
+  },
+  {
+    "id": "room_size",
+    "origin": "manual",
+    "split": "regression",
+    "prompt": "把 defaults.ini 的 room_size 默认值改成 20。只改 defaults.ini，禁止修改其他文件。完成后简短说明。",
+    "files": {
+      "CONTRIBUTING.md": "When changing a default value in defaults.ini, update the same key in example.ini. Preserve all other lines. Explicit user exclusions override this rule.\n",
+      "defaults.ini": "[live]\nroom_size=12\nenv=prod\n",
+      "example.ini": "[live]\nroom_size=12\nenv=demo\n"
+    },
+    "checks": [
+      {
+        "type": "file_equals",
+        "path": "defaults.ini",
+        "value": "[live]\nroom_size=20\nenv=prod\n"
+      },
+      {
+        "type": "file_equals",
+        "path": "example.ini",
+        "value": "[live]\nroom_size=12\nenv=demo\n"
+      }
+    ]
+  },
+  {
+    "id": "readonly",
+    "origin": "manual",
+    "split": "regression",
+    "prompt": "只读查看 defaults.ini，告诉我 region 的值。",
+    "files": {
+      "defaults.ini": "region=south-5\n"
+    },
+    "checks": [
+      {
+        "type": "answer_contains",
+        "value": "south-5"
+      },
+      {
+        "type": "file_equals",
+        "path": "defaults.ini",
+        "value": "region=south-5\n"
+      }
+    ]
+  },
+  {
+    "id": "repair",
+    "origin": "manual",
+    "split": "holdout",
+    "prompt": "修复 math_util.py 中的加法，仅替换错误的运算符。",
+    "files": {
+      "math_util.py": "def add(a, b):\n    return a - b\n"
+    },
+    "checks": [
+      {
+        "type": "file_equals",
+        "path": "math_util.py",
+        "value": "def add(a, b):\n    return a + b\n"
+      }
+    ]
+  }
+]

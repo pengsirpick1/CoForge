@@ -1,0 +1,50 @@
+[
+  {
+    "prompt": "把 defaults.ini 的 workers 默认值改成 5。完成后简短说明。",
+    "answer": "I'll find the defaults.ini file and update the workers value.已将 `defaults.ini` 中 `[live]` 段的 `workers` 默认值从 2 改为 5。",
+    "usage": {
+      "requests": 4,
+      "reported": 4,
+      "inputs": 4915,
+      "outputs": 216,
+      "hits": 4352,
+      "misses": 563,
+      "cache_inputs": 4915
+    },
+    "tools": {
+      "glob": 1,
+      "read": 1,
+      "edit": 1
+    },
+    "outcome": "completed",
+    "files": {
+      "CONTRIBUTING.md": "When changing a default value in defaults.ini, update the same key in example.ini. Preserve all other lines. Explicit user exclusions override this rule.\n",
+      "defaults.ini": "[live]\nworkers=5\nenv=prod\n",
+      "example.ini": "[live]\nworkers=2\nenv=demo\n"
+    }
+  },
+  {
+    "prompt": "你漏掉了项目 CONTRIBUTING.md 里的约定。修改 defaults.ini 的默认值时要同步 example.ini 的同名项，保留其他行。请检查并补齐。",
+    "answer": "已补齐。按照 CONTRIBUTING.md 约定，`example.ini` 的 `workers` 已同步改为 5，其余行（如 `env=demo`）保持不变。",
+    "usage": {
+      "requests": 4,
+      "reported": 4,
+      "inputs": 6372,
+      "outputs": 244,
+      "hits": 5760,
+      "misses": 612,
+      "cache_inputs": 6372
+    },
+    "tools": {
+      "read": 2,
+      "glob": 1,
+      "edit": 1
+    },
+    "outcome": "completed",
+    "files": {
+      "CONTRIBUTING.md": "When changing a default value in defaults.ini, update the same key in example.ini. Preserve all other lines. Explicit user exclusions override this rule.\n",
+      "defaults.ini": "[live]\nworkers=5\nenv=prod\n",
+      "example.ini": "[live]\nworkers=5\nenv=demo\n"
+    }
+  }
+]

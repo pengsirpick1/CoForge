@@ -1,0 +1,44 @@
+{
+  "result": {
+    "id": "2a9f3ba5ca21475c888b4febb881c8b7",
+    "created": "2026-12-17T08:24:35.235005+00:00",
+    "status": "local_draft",
+    "patch": {
+      "scope": "project",
+      "cause": "user correction: project convention requires syncing defaults.ini changes to example.ini",
+      "reason": "When modifying defaults.ini, sync the same key in example.ini while preserving other lines",
+      "key": "memory.project_sync_defaults_to_example",
+      "value": "After editing defaults.ini, update example.ini with the same key if present, keeping other lines unchanged."
+    },
+    "base": 1,
+    "evidence": [
+      {
+        "session": "268ad32ab67e49e1ba57ee6660f94943",
+        "turn": "2e5edbc9619f4934bf11e80a0a418b60",
+        "first": 2,
+        "last": 9
+      },
+      {
+        "session": "268ad32ab67e49e1ba57ee6660f94943",
+        "turn": "f0867a59bf534c2fa274ef96e5847133",
+        "first": 10,
+        "last": 18
+      }
+    ]
+  },
+  "usage": [
+    {
+      "completion_tokens": 104,
+      "prompt_tokens": 871,
+      "total_tokens": 975,
+      "completion_tokens_details": null,
+      "prompt_tokens_details": {
+        "audio_tokens": null,
+        "cache_write_tokens": null,
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 871
+    }
+  ]
+}

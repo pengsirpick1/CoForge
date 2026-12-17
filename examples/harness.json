@@ -1,0 +1,11 @@
+﻿[
+  {
+    "version": 2,
+    "parent": 1,
+    "source": "manual",
+    "reason": "优先沿用项目现有测试入口",
+    "policies": {
+      "test.discovery": "Check the project's documented test command before choosing a test runner."
+    }
+  }
+]

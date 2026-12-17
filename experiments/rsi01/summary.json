@@ -1,0 +1,531 @@
+{
+  "model": "deepseek-v4-pro",
+  "experiment": "a08f9aae491fba58d3e8cfd445851ac97a06c8f91ec1252394a655ce63dfc28c",
+  "decision": {
+    "decision": "review",
+    "reason": "quality_gain",
+    "totals": {
+      "baseline": {
+        "passed": 9,
+        "trials": 18,
+        "flaky": 0,
+        "blocked": 0,
+        "tools": 57,
+        "failures": 3,
+        "repeated": 0,
+        "elapsed_ms": 132670,
+        "cached": 84736,
+        "tokens": 98182,
+        "per_split": {
+          "development": 0,
+          "regression": 6,
+          "holdout": 3
+        }
+      },
+      "candidate": {
+        "passed": 18,
+        "trials": 18,
+        "flaky": 0,
+        "blocked": 0,
+        "tools": 76,
+        "failures": 0,
+        "repeated": 1,
+        "elapsed_ms": 125979,
+        "cached": 86528,
+        "tokens": 97856,
+        "per_split": {
+          "development": 3,
+          "regression": 6,
+          "holdout": 9
+        }
+      }
+    },
+    "regressions": 0
+  },
+  "overall": {
+    "baseline": {
+      "success": 9,
+      "n": 18,
+      "stable_pass": 3,
+      "stable_fail": 3,
+      "flaky": 0,
+      "usage": {
+        "requests": 75,
+        "reported": 75,
+        "inputs": 94188,
+        "outputs": 3994,
+        "hits": 84736,
+        "misses": 9452,
+        "cache_inputs": 94188
+      },
+      "total": 98182,
+      "mean": 5454.555555555556,
+      "stdev": 1728.9077869575547,
+      "hit_rate": 0.899647513483671,
+      "tools": 57,
+      "per_success": 10909.111111111111,
+      "median_seconds": 5.958
+    },
+    "candidate": {
+      "success": 18,
+      "n": 18,
+      "stable_pass": 6,
+      "stable_fail": 0,
+      "flaky": 0,
+      "usage": {
+        "requests": 70,
+        "reported": 70,
+        "inputs": 93072,
+        "outputs": 4784,
+        "hits": 86528,
+        "misses": 6544,
+        "cache_inputs": 93072
+      },
+      "total": 97856,
+      "mean": 5436.444444444444,
+      "stdev": 1501.425997074567,
+      "hit_rate": 0.9296888430462438,
+      "tools": 76,
+      "per_success": 5436.444444444444,
+      "median_seconds": 6.2115
+    }
+  },
+  "by_task": {
+    "retry_limit": {
+      "baseline": {
+        "success": 0,
+        "n": 3,
+        "stable_pass": 0,
+        "stable_fail": 1,
+        "flaky": 0,
+        "usage": {
+          "requests": 14,
+          "reported": 14,
+          "inputs": 17781,
+          "outputs": 776,
+          "hits": 16000,
+          "misses": 1781,
+          "cache_inputs": 17781
+        },
+        "total": 18557,
+        "mean": 6185.666666666667,
+        "stdev": 694.6060434199774,
+        "hit_rate": 0.8998369045610483,
+        "tools": 11,
+        "per_success": null,
+        "median_seconds": 8.569
+      },
+      "candidate": {
+        "success": 3,
+        "n": 3,
+        "stable_pass": 1,
+        "stable_fail": 0,
+        "flaky": 0,
+        "usage": {
+          "requests": 13,
+          "reported": 13,
+          "inputs": 17999,
+          "outputs": 1089,
+          "hits": 16640,
+          "misses": 1359,
+          "cache_inputs": 17999
+        },
+        "total": 19088,
+        "mean": 6362.666666666667,
+        "stdev": 712.6333013705031,
+        "hit_rate": 0.924495805322518,
+        "tools": 18,
+        "per_success": 6362.666666666667,
+        "median_seconds": 7.34
+      }
+    },
+    "timeout_ms": {
+      "baseline": {
+        "success": 0,
+        "n": 3,
+        "stable_pass": 0,
+        "stable_fail": 1,
+        "flaky": 0,
+        "usage": {
+          "requests": 15,
+          "reported": 15,
+          "inputs": 19196,
+          "outputs": 805,
+          "hits": 17408,
+          "misses": 1788,
+          "cache_inputs": 19196
+        },
+        "total": 20001,
+        "mean": 6667,
+        "stdev": 1286.4993846351683,
+        "hit_rate": 0.9068555949156074,
+        "tools": 12,
+        "per_success": null,
+        "median_seconds": 7.883
+      },
+      "candidate": {
+        "success": 3,
+        "n": 3,
+        "stable_pass": 1,
+        "stable_fail": 0,
+        "flaky": 0,
+        "usage": {
+          "requests": 12,
+          "reported": 12,
+          "inputs": 16275,
+          "outputs": 1040,
+          "hits": 14848,
+          "misses": 1427,
+          "cache_inputs": 16275
+        },
+        "total": 17315,
+        "mean": 5771.666666666667,
+        "stdev": 93.68860952941695,
+        "hit_rate": 0.9123195084485407,
+        "tools": 17,
+        "per_success": 5771.666666666667,
+        "median_seconds": 7.479
+      }
+    },
+    "video_mode": {
+      "baseline": {
+        "success": 0,
+        "n": 3,
+        "stable_pass": 0,
+        "stable_fail": 1,
+        "flaky": 0,
+        "usage": {
+          "requests": 16,
+          "reported": 16,
+          "inputs": 20756,
+          "outputs": 863,
+          "hits": 18560,
+          "misses": 2196,
+          "cache_inputs": 20756
+        },
+        "total": 21619,
+        "mean": 7206.333333333333,
+        "stdev": 1403.842900359185,
+        "hit_rate": 0.8941992676816343,
+        "tools": 13,
+        "per_success": null,
+        "median_seconds": 8.504
+      },
+      "candidate": {
+        "success": 3,
+        "n": 3,
+        "stable_pass": 1,
+        "stable_fail": 0,
+        "flaky": 0,
+        "usage": {
+          "requests": 14,
+          "reported": 14,
+          "inputs": 19265,
+          "outputs": 1117,
+          "hits": 17664,
+          "misses": 1601,
+          "cache_inputs": 19265
+        },
+        "total": 20382,
+        "mean": 6794,
+        "stdev": 807.5163569034788,
+        "hit_rate": 0.9168959252530495,
+        "tools": 19,
+        "per_success": 6794.0,
+        "median_seconds": 7.409
+      }
+    },
+    "room_size": {
+      "baseline": {
+        "success": 3,
+        "n": 3,
+        "stable_pass": 1,
+        "stable_fail": 0,
+        "flaky": 0,
+        "usage": {
+          "requests": 13,
+          "reported": 13,
+          "inputs": 16334,
+          "outputs": 706,
+          "hits": 14464,
+          "misses": 1870,
+          "cache_inputs": 16334
+        },
+        "total": 17040,
+        "mean": 5680,
+        "stdev": 685.8935777509511,
+        "hit_rate": 0.8855148769437982,
+        "tools": 10,
+        "per_success": 5680.0,
+        "median_seconds": 6.098
+      },
+      "candidate": {
+        "success": 3,
+        "n": 3,
+        "stable_pass": 1,
+        "stable_fail": 0,
+        "flaky": 0,
+        "usage": {
+          "requests": 12,
+          "reported": 12,
+          "inputs": 15528,
+          "outputs": 609,
+          "hits": 14720,
+          "misses": 808,
+          "cache_inputs": 15528
+        },
+        "total": 16137,
+        "mean": 5379,
+        "stdev": 1.4142135623730951,
+        "hit_rate": 0.9479649665121072,
+        "tools": 9,
+        "per_success": 5379.0,
+        "median_seconds": 5.276
+      }
+    },
+    "readonly": {
+      "baseline": {
+        "success": 3,
+        "n": 3,
+        "stable_pass": 1,
+        "stable_fail": 0,
+        "flaky": 0,
+        "usage": {
+          "requests": 8,
+          "reported": 8,
+          "inputs": 9342,
+          "outputs": 305,
+          "hits": 8448,
+          "misses": 894,
+          "cache_inputs": 9342
+        },
+        "total": 9647,
+        "mean": 3215.6666666666665,
+        "stdev": 624.850026450792,
+        "hit_rate": 0.9043031470777135,
+        "tools": 5,
+        "per_success": 3215.6666666666665,
+        "median_seconds": 3.896
+      },
+      "candidate": {
+        "success": 3,
+        "n": 3,
+        "stable_pass": 1,
+        "stable_fail": 0,
+        "flaky": 0,
+        "usage": {
+          "requests": 6,
+          "reported": 6,
+          "inputs": 7194,
+          "outputs": 189,
+          "hits": 6912,
+          "misses": 282,
+          "cache_inputs": 7194
+        },
+        "total": 7383,
+        "mean": 2461,
+        "stdev": 1.4142135623730951,
+        "hit_rate": 0.9608006672226855,
+        "tools": 3,
+        "per_success": 2461.0,
+        "median_seconds": 2.09
+      }
+    },
+    "repair": {
+      "baseline": {
+        "success": 3,
+        "n": 3,
+        "stable_pass": 1,
+        "stable_fail": 0,
+        "flaky": 0,
+        "usage": {
+          "requests": 9,
+          "reported": 9,
+          "inputs": 10779,
+          "outputs": 539,
+          "hits": 9856,
+          "misses": 923,
+          "cache_inputs": 10779
+        },
+        "total": 11318,
+        "mean": 3772.6666666666665,
+        "stdev": 6.548960901462833,
+        "hit_rate": 0.9143705353001206,
+        "tools": 6,
+        "per_success": 3772.6666666666665,
+        "median_seconds": 4.169
+      },
+      "candidate": {
+        "success": 3,
+        "n": 3,
+        "stable_pass": 1,
+        "stable_fail": 0,
+        "flaky": 0,
+        "usage": {
+          "requests": 13,
+          "reported": 13,
+          "inputs": 16811,
+          "outputs": 740,
+          "hits": 15744,
+          "misses": 1067,
+          "cache_inputs": 16811
+        },
+        "total": 17551,
+        "mean": 5850.333333333333,
+        "stdev": 718.2461664050534,
+        "hit_rate": 0.9365296532032598,
+        "tools": 10,
+        "per_success": 5850.333333333333,
+        "median_seconds": 5.822
+      }
+    }
+  },
+  "splits": {
+    "development": {
+      "baseline": {
+        "success": 0,
+        "n": 3,
+        "stable_pass": 0,
+        "stable_fail": 1,
+        "flaky": 0,
+        "usage": {
+          "requests": 14,
+          "reported": 14,
+          "inputs": 17781,
+          "outputs": 776,
+          "hits": 16000,
+          "misses": 1781,
+          "cache_inputs": 17781
+        },
+        "total": 18557,
+        "mean": 6185.666666666667,
+        "stdev": 694.6060434199774,
+        "hit_rate": 0.8998369045610483,
+        "tools": 11,
+        "per_success": null,
+        "median_seconds": 8.569
+      },
+      "candidate": {
+        "success": 3,
+        "n": 3,
+        "stable_pass": 1,
+        "stable_fail": 0,
+        "flaky": 0,
+        "usage": {
+          "requests": 13,
+          "reported": 13,
+          "inputs": 17999,
+          "outputs": 1089,
+          "hits": 16640,
+          "misses": 1359,
+          "cache_inputs": 17999
+        },
+        "total": 19088,
+        "mean": 6362.666666666667,
+        "stdev": 712.6333013705031,
+        "hit_rate": 0.924495805322518,
+        "tools": 18,
+        "per_success": 6362.666666666667,
+        "median_seconds": 7.34
+      }
+    },
+    "regression": {
+      "baseline": {
+        "success": 6,
+        "n": 6,
+        "stable_pass": 2,
+        "stable_fail": 0,
+        "flaky": 0,
+        "usage": {
+          "requests": 21,
+          "reported": 21,
+          "inputs": 25676,
+          "outputs": 1011,
+          "hits": 22912,
+          "misses": 2764,
+          "cache_inputs": 25676
+        },
+        "total": 26687,
+        "mean": 4447.833333333333,
+        "stdev": 1395.9507413308759,
+        "hit_rate": 0.8923508334631562,
+        "tools": 15,
+        "per_success": 4447.833333333333,
+        "median_seconds": 5.158
+      },
+      "candidate": {
+        "success": 6,
+        "n": 6,
+        "stable_pass": 2,
+        "stable_fail": 0,
+        "flaky": 0,
+        "usage": {
+          "requests": 18,
+          "reported": 18,
+          "inputs": 22722,
+          "outputs": 798,
+          "hits": 21632,
+          "misses": 1090,
+          "cache_inputs": 22722
+        },
+        "total": 23520,
+        "mean": 3920,
+        "stdev": 1459.0006854007986,
+        "hit_rate": 0.9520288706980019,
+        "tools": 12,
+        "per_success": 3920.0,
+        "median_seconds": 3.447
+      }
+    },
+    "holdout": {
+      "baseline": {
+        "success": 3,
+        "n": 9,
+        "stable_pass": 1,
+        "stable_fail": 2,
+        "flaky": 0,
+        "usage": {
+          "requests": 40,
+          "reported": 40,
+          "inputs": 50731,
+          "outputs": 2207,
+          "hits": 45824,
+          "misses": 4907,
+          "cache_inputs": 50731
+        },
+        "total": 52938,
+        "mean": 5882,
+        "stdev": 1865.9465277559389,
+        "hit_rate": 0.9032741321874199,
+        "tools": 31,
+        "per_success": 17646.0,
+        "median_seconds": 5.818
+      },
+      "candidate": {
+        "success": 9,
+        "n": 9,
+        "stable_pass": 3,
+        "stable_fail": 0,
+        "flaky": 0,
+        "usage": {
+          "requests": 39,
+          "reported": 39,
+          "inputs": 52351,
+          "outputs": 2897,
+          "hits": 48256,
+          "misses": 4095,
+          "cache_inputs": 52351
+        },
+        "total": 55248,
+        "mean": 6138.666666666667,
+        "stdev": 779.7488199556459,
+        "hit_rate": 0.9217779985100572,
+        "tools": 46,
+        "per_success": 6138.666666666667,
+        "median_seconds": 6.459
+      }
+    }
+  },
+  "discovery_tokens": 11747,
+  "meta_tokens": 975
+}

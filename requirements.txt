@@ -1,2 +1,10 @@
 openai==2.54.0
 python-dotenv==1.2.4
+rich==15.0.0
+prompt_toolkit==3.0.53
+mcp==1.30.0
+httpx==0.29.0
+starlette==1.10.0
+uvicorn==0.57.0
+jsonschema>=4.18,<5
+referencing>=0.30,<1

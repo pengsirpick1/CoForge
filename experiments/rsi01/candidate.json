@@ -1,0 +1,11 @@
+[
+  {
+    "version": 2,
+    "parent": 1,
+    "source": "rsi",
+    "reason": "When modifying defaults.ini, sync the same key in example.ini while preserving other lines",
+    "policies": {
+      "rsi.memory.project_sync_defaults_to_example": "After editing defaults.ini, update example.ini with the same key if present, keeping other lines unchanged."
+    }
+  }
+]

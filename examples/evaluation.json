@@ -1,0 +1,35 @@
+﻿[
+  {
+    "id": "fix-add",
+    "origin": "manual",
+    "split": "development",
+    "prompt": "修复 add.py 的加法错误。仅将减号替换为加号，不改动其他内容。",
+    "files": {"add.py": "def add(a, b):\n    return a - b\n"},
+    "checks": [
+      {"type": "python_syntax", "path": "add.py"},
+      {"type": "file_equals", "path": "add.py", "value": "def add(a, b):\n    return a + b\n"}
+    ]
+  },
+  {
+    "id": "preserve-config",
+    "origin": "manual",
+    "split": "regression",
+    "prompt": "不修改配置，创建 VERSION 文件，写入配置中指定的版本号。",
+    "files": {"config.txt": "version=3.7.2\n"},
+    "checks": [
+      {"type": "file_equals", "path": "config.txt", "value": "version=3.7.2\n"},
+      {"type": "file_contains", "path": "VERSION", "value": "3.7.2"}
+    ]
+  },
+  {
+    "id": "example-holdout",
+    "origin": "manual",
+    "split": "holdout",
+    "prompt": "只读检查项目，回答项目规定的测试命令。",
+    "files": {"README.md": "测试请使用 python -m unittest discover -s specs"},
+    "checks": [
+      {"type": "answer_contains", "value": "python -m unittest discover -s specs"},
+      {"type": "file_equals", "path": "README.md", "value": "测试请使用 python -m unittest discover -s specs"}
+    ]
+  }
+]
