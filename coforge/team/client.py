@@ -76,7 +76,7 @@ class Team:
         self.wake = asyncio.Event()
         self.baseline = None
         self.scan = True
-        self.tasks = []
+        self.jobs = agent.hooks.jobs
         agent.hooks.register(Phase.POST, self.changed_tool)
         agent.hooks.register(Phase.FAILURE, self.changed_tool)
 
@@ -204,13 +204,14 @@ class Team:
         return json.dumps(result, ensure_ascii=False, indent=2)
 
     async def __aenter__(self):
-        self.tasks = [asyncio.create_task(self.worker(flag)) for flag in (True, False)]
+        for flag in (True, False):
+            self.jobs.start("team", self.worker, flag)
         return self
 
     async def __aexit__(self, *exc):
-        for task in self.tasks:
-            task.cancel()
-        await asyncio.gather(*self.tasks, return_exceptions=True)
+        await self.jobs.cancel("team")
+        for phase in (Phase.POST, Phase.FAILURE):
+            self.agent.hooks.unregister(phase, self.changed_tool)
         try:
             async with asyncio.timeout(1.5):
                 async with asyncio.TaskGroup() as group:

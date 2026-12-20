@@ -159,12 +159,19 @@ class MemoryTests(unittest.IsolatedAsyncioTestCase):
             await asyncio.Event().wait()
         self.create.side_effect = wait
         session = Session(self.agent)
-        session.completed = 6
+        self.agent.learning.completed = 6
         with patch("coforge.session.IDLE_SECONDS", 0.01):
             service = asyncio.create_task(session.serve())
             try:
                 session.commands.put_nowait("/memory")
                 await asyncio.wait_for(started.wait(), 3)
+                session.commands.put_nowait("/learning")
+                while True:
+                    message = await asyncio.wait_for(session.events.get(), 2)
+                    if message.kind == "context" and "completed_since_dream" in message.value:
+                        break
+                self.assertEqual(json.loads(message.value)["running"], "dream")
+                self.assertTrue(session.dreaming)
                 session.commands.put_nowait("/context")
                 while True:
                     event = await asyncio.wait_for(session.events.get(), 2)

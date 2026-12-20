@@ -156,6 +156,7 @@ class SummaryTests(unittest.IsolatedAsyncioTestCase):
             started.set()
             await asyncio.Event().wait()
         a.hooks.register(Phase.PRE, wait_for_cancel)
+        a.harness.stage({"user": dict(version=2, policies={"skill.x":"pending-skill"})}, len(a.history))
         before = a.view()
         cache = a.context
         size = len(a.transcript.offsets)
@@ -166,6 +167,8 @@ class SummaryTests(unittest.IsolatedAsyncioTestCase):
             await task
         self.assertEqual(a.view(), before)
         self.assertIs(a.context, cache)
+        self.assertNotIn("pending-skill", str(a.view()))
+        self.assertIsNotNone(a.harness.waiting)
         self.assertEqual(len(a.transcript.offsets), size)
         a.transcript.verify()
 
@@ -199,14 +202,19 @@ class SummaryTests(unittest.IsolatedAsyncioTestCase):
     async def test_local_global_and_repeated_compaction(self):
         self.seed()
         a = self.agent
+        a.harness.choose("skill.x", a.usage.budget.available, len(a.history))
+        a.harness.stage({"user": dict(version=2, policies={"skill.x":"approved-skill"})}, len(a.history))
         before = json.dumps(a.history)
         await a.compact("local")
+        self.assertNotIn("approved-skill", str(a.view()))
         self.assertEqual(json.dumps(a.history), before)
         self.assertEqual(a.view()[-2:], a.history[-2:])
         self.assertNotIn("old evidence", json.dumps(a.view()))
         self.assertIn(CONTINUE, a.view()[0]["content"])
         await a.compact()
         self.assertEqual(len(a.history), 2)
+        self.assertIn("approved-skill", a.view()[-1]["content"])
+        self.assertNotIn("approved-skill", a.history[0]["content"])
         self.assertIn("old evidence", self.requests[1]["messages"][1]["content"])
         self.assertIn("read_transcript", a._plan().visible)
         self.assertIn("old evidence", a.transcript.read(3))

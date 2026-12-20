@@ -6,11 +6,16 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from enum import StrEnum
 
+from .background import BackgroundJobs
 from .tools import READ_ONLY
 
 
 class Phase(StrEnum):
     START = "SessionStart"
+    TURN_START = "TurnStart"
+    STEP_START = "StepStart"
+    STEP_END = "StepEnd"
+    TURN_END = "TurnEnd"
     PRE = "PreToolUse"
     POST = "PostToolUse"
     FAILURE = "PostToolUseFailure"
@@ -26,6 +31,11 @@ class HookEvent:
     arguments: str = ""
     content: str = ""
     stop_active: bool = False
+    turn_id: str = ""
+    step: int = 0
+    outcome: str = ""
+    attempts: int = 0
+    reason: str = ""
 
 
 Handler = Callable[[HookEvent], Awaitable[str | None]]
@@ -35,12 +45,15 @@ class Hooks:
     def __init__(self, timeout=3.0):
         self.timeout = timeout
         self.handlers = defaultdict(list)
-        self.tasks = set()
+        self.jobs = BackgroundJobs()
 
     def register(self, phase: Phase, handler: Handler, *, background=False):
         if background and phase in (Phase.PRE, Phase.STOP):
             raise ValueError("Decision hooks must run in the foreground")
         self.handlers[phase].append((handler, background))
+
+    def unregister(self, phase, handler):
+        self.handlers[phase] = [(fn, bg) for fn, bg in self.handlers[phase] if fn != handler]
 
     async def _invoke(self, handler, event):
         try:
@@ -61,9 +74,7 @@ class Hooks:
     async def emit(self, event: HookEvent):
         for handler, background in self.handlers[event.phase]:
             if background:
-                task = asyncio.create_task(self._invoke(handler, event))
-                self.tasks.add(task)
-                task.add_done_callback(self.tasks.discard)
+                self.jobs.start("observer", self._invoke, handler, event)
             else:
                 reason = await self._invoke(handler, event)
                 if reason and event.phase in (Phase.PRE, Phase.STOP):
@@ -74,9 +85,10 @@ class Hooks:
         return self
 
     async def __aexit__(self, *exc):
-        await self.emit(HookEvent(Phase.END))
-        if self.tasks:
-            await asyncio.gather(*self.tasks, return_exceptions=True)
+        try:
+            await self.emit(HookEvent(Phase.END))
+        finally:
+            await self.jobs.close(self.timeout)
 
 
 async def read_only(event: HookEvent):

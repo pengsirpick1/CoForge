@@ -1,8 +1,44 @@
-# CoForge V5.1 · Meta Agent 与分层 Harness RSI
+# CoForge V5.2 · 支持轨迹审核与技能迭代的命令行 Coding Agent
 
-[开发参考与源码导航](docs/README.md) · [多端交接](docs/handoff.md) · [真实 RSI 实验复盘](docs/rsi01.md) · [Codex 接手指南](AGENTS.md)
+CoForge 在本地工作区执行编码任务。用户可以检查每次工具调用，纠正执行偏差，并将经验保存为项目约定或可复用的操作步骤。后续任务按需加载已审核的技能（Skill）。
 
-Python 3.13+ 本地命令行 Coding Agent。使用 AsyncOpenAI 调用 DeepSeek Chat Completions，默认使用 deepseek-flash，关闭思考模式。
+**技术栈**　Python 3.13+ · asyncio · OpenAI SDK · DeepSeek API · MCP · JSONL
+
+[快速启动](#启动) · [功能总览](#功能总览) · [工程验证](#工程验证) · [源码与测试导航](docs/README.md) · [多端交接](docs/handoff.md)
+
+## 功能总览
+
+| 功能 | 已实现的机制 | 实现与使用说明 |
+| --- | --- | --- |
+| 任务执行 | Task Agent 组装系统提示词、历史、记忆、匹配的 Skill 和工具定义。模型返回调用请求，运行时在本地调度工具，按调用 ID 回填结果，继续生成或结束本轮。 | [主循环](coforge/agent.py) · [运行时](docs/runtime.md) |
+| 工具与权限 | 内置文件检索、编辑和 Shell，支持 Git、GitHub 及自定义 MCP 服务。连续只读文件操作最多 4 路并发，写操作、Shell 和 MCP 逐次审批。Shell 使用当前用户权限。 | [调度器](coforge/scheduler.py) · [MCP 接入](coforge/mcp_client.py) |
+| 异常恢复 | 支持追加指令、主动中断、重复操作检测和建流前有限重试。取消未执行的调用时补齐结果，流式输出开始后禁止自动重放。 | [执行控制](coforge/runtime.py) · [生命周期 Hook](coforge/hooks.py) |
+| 长会话管理 | 五层机制依次处理大结果外置、早期探索裁剪、过期结果衰减、局部投影和全局摘要。原始记录可回读，全局摘要通过校验后才切换历史。 | [上下文模块](coforge/context/) · [前缀与版本](docs/prefix.md) |
+| 分层记忆 | Session、User、Project 分别保存会话进度、个人偏好和项目约定。空闲整理（Dreaming）生成待审候选，用户可确认、拒绝或回滚。 | [记忆管理](docs/memory.md) · [后台调度](coforge/learning.py) |
+| 技能迭代（RSI） | Meta Agent 使用独立提示词审查用户选定的轨迹，无工具权限。支持新增、修订、同层相同流程去重和容量超限时的合并建议。每轮按相关性和预算选取最多 3 个已激活技能。 | [轨迹审核](coforge/trajectory/review.py) · [技能选择](coforge/context/skill_selection.py) · [审核流程](docs/evolution.md) |
+| 评估与发布 | 记录任务反馈、工具执行和 Token 用量。在相同文件快照上比较基线与候选的正确性、稳定性和成本，通过独立评估后进入人工审核。支持个人、项目、全局版本与回滚。 | [评估方法](docs/evaluation.md) · [版本存储](coforge/evolution/store.py) |
+| 团队协作 | 可选 Hub 提供文件活动提醒、授权会话审阅、项目记忆同步和离线冲突处理。审阅会话与发布技能分别授权，源码交付仍由 Git 管理。 | [团队配置与权限](docs/team.md) |
+
+### 一次纠正如何影响后续任务
+
+例如，用户指出“改配置项时还要同步检查示例文件”。这条反馈可以形成一项带验证步骤的项目技能。
+
+1. **记录与选择**　启用 `--rsi` 后，`/eval correction` 触发本地提醒。用户选择相关记录，用 `/trace preview` 检查待发送内容。
+2. **分析与确认**　用户执行 `/trace analyze` 后，Meta Agent 才会收到所选片段。用户核对草稿和证据，确认后通过 `/rsi propose` 提交技能候选。
+3. **评估与审核**　独立评估器对照旧版和候选。项目级技能还需成员确认、服务端评估和有发布权限的 Mentor 审核。
+4. **激活与复用**　发布并同步后，新会话或成功的全局压缩会加载新版本。后续配置任务匹配到该技能时，运行时将其作为独立参考消息提供给 Task Agent，系统提示词与工具权限保持不变。
+
+## 工程验证
+
+- **离线回归**　V5.2 通过 113 项测试。[长会话测试](tests/test_learning.py) 扩展至 1,000 轮模拟交互、1,000 次纠正和 50 次全局压缩，验证用户原文一致、待审提醒最多 10 条、结束后无后台任务残留。
+- **真实模型对照**　使用 DeepSeek V4 Flash 在两个隔离工作区各运行 12 轮合成任务，第 6 轮后均执行一次全局压缩。[实验设置与失败记录](docs/runtime.md#p2) · [逐轮数据](experiments/runtime_p2/comparison.jsonl)
+
+| 实验条件 | 项目约定题 | 通用对照题 | API 请求 | 输入 Token | 输出 Token |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 未提供项目约定 | 0/8 | 4/4 | 25 | 57,211 | 1,835 |
+| 预置一条项目记忆和一个技能 | 8/8 | 4/4 | 15 | 27,219 | 684 |
+
+8 道约定题依赖仅向第二组提供的信息。该实验验证了压缩前后能否使用预置经验，无法单独衡量记忆或技能的贡献，也无法据此推断自动生成技能的质量或通用任务的成本降幅。
 
 ## 启动
 
@@ -14,7 +50,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m coforge
 ```
 
-可通过 DEEPSEEK_MODEL 和 DEEPSEEK_BASE_URL 覆盖模型和服务地址。默认地址为 https://api.deepseek.com 。仅使用可信服务，服务需要支持 tools 和 thinking 参数。使用真实 API 会产生模型费用。
+可通过 DEEPSEEK_MODEL 和 DEEPSEEK_BASE_URL 覆盖模型和服务地址。默认模型为 `deepseek-flash`，关闭思考模式。默认地址为 https://api.deepseek.com 。仅使用可信服务，服务需要支持 tools 和 thinking 参数。使用真实 API 会产生模型费用。
 
 默认工作区是当前目录。通过 --root 指定项目，末尾加一段提示词可执行单次任务。
 
@@ -25,13 +61,15 @@ python -m venv .venv
 
 交互模式输入 /exit 退出。模型响应流式显示。执行中直接输入补充要求，当前请求或已启动工具结束后，跳过剩余调用并重新规划。审批时输入补充要求会拒绝本次操作。按 ESC 或输入 /stop 可中断当前轮次，已完成的修改不会自动回滚。
 
-## V5.1 外循环与分层发布
+## 经验整理与分层发布
 
-启动时添加 `--rsi`，在完成一次任务后用 `/rsi propose` 生成本地候选。添加 `--rsi-auto` 可在批量或异常事件触发时额外调用模型，默认关闭。用 `--rsi-suite` 指定工作区外的评估集，运行 `/rsi test ID` 验证个人候选。
+输入 `/learning` 查看当前会话待审轨迹、触发原因、Memory 候选数与正在进行的操作。它只读本地状态，不会额外调用模型，也不会取消正在进行的 Dreaming。详见 [P2 调度与实测](docs/runtime.md#p2)。
+
+启动时添加 `--rsi`。完成任务后用 `/trace list` 和 `/trace select 1` 选择轨迹，核对 `/trace preview` 后通过 `/trace analyze` 付费生成草稿。用 `/trace confirm 标注ID` 确认。Memory 进入待审队列，Skill 再用 `/rsi propose` 提案。自动提醒不调用模型。用 `--rsi-suite` 指定工作区外的评估集，运行 `/rsi test ID` 验证个人候选。
 
 项目策略需要具备发布权限的 Mentor 审核，全局策略需要平台管理员审核。共享候选在服务端本机评估，客户端自动同步已审版本。详见 [提案、独立评估、团队审核与回滚](docs/evolution.md)。
 
-## V5.0 Evaluation
+## 任务反馈与独立评估
 
 主循环自动记录本地执行指标，输入 `/eval` 查看最近一轮，`/eval pass`、`/eval fail`、`/eval correction` 标注真实反馈，`/eval draft` 在会话目录生成待审阅草稿。在线采集不追加模型调用。
 
@@ -50,10 +88,10 @@ python -m venv .venv
 | `/team sessions alice` | 本人或已获授权的 Mentor 查看会话列表 |
 | `/team show alice 会话ID 0` | 读取一页会话记录 |
 
-## V4.1 前缀与版本
+## 前缀与版本
 
 - 输入 `/context` 查看相邻主循环请求的相同消息数、工具声明、服务端已报告的命中量以及记忆与 Harness 版本。输入 `/harness` 查看当前发布状态。默认使用内置 v1，无需额外配置。
-- `memory_read`、`read_transcript`、`read_result` 从首轮固定声明。记忆和兼容的策略更新按需追加到对话尾部。执行 `/compact` 成功后合并快照。
+- `memory_read`、`read_transcript`、`read_result` 从首轮固定声明。记忆和兼容的手工偏好按需追加到对话尾部。Skill 版本等到新会话或重建后激活，每轮按任务选择。用 `/skills` 查看可用键和当前选中项，用 `/skills 配置同步` 本地预览匹配，或在任务中写出 `skill.config` 指定已激活的技能。详见 [Runtime](docs/runtime.md)。执行 `/compact` 成功后合并快照。
 - 官方 deepseek-flash 使用按需工具时自动走 Responses。兼容网关可用 `--tool-api chat`，通过固定的 `tool_search` 和 `tool_execute` 调用。详见 [配置、版本更新与验证](docs/prefix.md)。
 
 ## 三级记忆
@@ -70,7 +108,7 @@ Session 保存当前工作的阶段性结论，User 保存本机用户的跨项�
 /memory pending
 ```
 
-在候选中核对旧值、新值、依据和作用域，再执行 `/accept 候选ID` 或 `/reject 候选ID`。交互模式默认每累计 6 个成功的普通对话轮次、空闲 60 秒后尝试一次后台整理，调用同一个模型并消耗额度。新输入可中断自动整理。启动时加 `--no-auto-dream` 可关闭自动整理。只读模式允许检索，禁止写入和整理。
+在候选中核对旧值、新值、依据和作用域，再执行 `/accept 候选ID` 或 `/reject 候选ID`。未启用 RSI 时，交互模式默认每累计 6 个成功的普通对话轮次、空闲 60 秒后尝试一次后台整理，调用同一个模型并消耗额度。新输入可中断自动整理。启动时加 `--no-auto-dream` 可关闭自动整理。只读模式允许检索，禁止写入和整理。
 
 文件以本地明文保存。相关记忆会随请求发给配置的模型，User 记忆会跨项目使用。删除会保留历史版本。请勿保存凭据。详见 [记忆设计、审阅与回滚](docs/memory.md)。
 
@@ -114,7 +152,7 @@ L5 重新检查工具可见性，并行回读最近成功读写的最多 3 个�
 
 ## 实现与边界
 
-- coforge/agent.py 拼接流式工具参数，按模型请求顺序回填 tool_call_id。每轮对话最多 20 次模型请求，单次请求超时配置 60 秒，SDK 最多重试一次。
+- coforge/agent.py 拼接流式工具参数，按模型请求顺序回填 tool_call_id。默认每轮最多 20 步，CLI 客户端超时配置 60 秒。主模型建流前的瞬时错误每步最多重试一次，流式中断不重放。连续三次重复同一组 1–3 步工具操作和结果会停止。详见 [Runtime 边界与实测](docs/runtime.md)。
 - coforge/scheduler.py 将连续的 read、glob、grep 分批并发执行，每批最多 4 个。write、edit、shell 和未声明并发安全的工具均独占一批。追加指令等待当前批结束，未启动的调用回填取消结果。手动中断保留已完成结果，已启动的后台线程可能继续完成只读操作。
 - coforge/session.py 通过命令和事件队列管理单个会话，处理追加输入、中断与异步审批。
 - coforge/tools.py 实现 read、write、edit、glob、grep 和 shell。read 默认读取至文件末尾，支持 start（起始行，从 1 开始）和 limit（行数）。grep 按字面量匹配，跳过无法读取或解码的文件。edit 保留 2 MB 限制。
@@ -200,7 +238,9 @@ hooks.register(Phase.POST, observe, background=True)
 
 | 阶段 | 行为 |
 | --- | --- |
-| SessionStart / SessionEnd | 进入和退出 hooks 异步上下文时触发。退出时等待后台任务结束。 |
+| SessionStart / SessionEnd | 进入和退出 hooks 异步上下文时触发。退出时取消空闲和协作任务，给观察回调留出收尾时间。 |
+| TurnStart / TurnEnd | 普通任务开始和结束时通知，使用 turn_id 关联 /eval。 |
+| StepStart / StepEnd | 主循环每步开始与结束时通知，step 从 1 开始。结束事件携带结果与请求尝试数。 |
 | PreToolUse | 参数 JSON 解析后、工具执行前检查。返回非空字符串将拒绝调用，异常或超时也拒绝。通过仍需正常审批。 |
 | PostToolUse / PostToolUseFailure | 分别观察成功与失败。策略拒绝、用户拒绝、参数错误、Shell 非零退出均算失败。未调度的取消调用只回填取消结果。 |
 | Stop | 模型结束且无待处理输入时检查。返回非空原因可要求模型继续一次，复查仍拒绝则结束并报错。默认没有强制检查。 |

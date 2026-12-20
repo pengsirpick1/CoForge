@@ -1,0 +1,28 @@
+{"arm": "baseline", "turn": 1, "kind": "memory", "passed": false, "reason": "step_limit", "steps": 3, "requests": 3, "inputs": 3870, "outputs": 212, "tools": {"grep": 2, "glob": 3, "shell": 1}}
+{"arm": "with_context", "turn": 1, "kind": "memory", "passed": true, "reason": "completed", "steps": 1, "requests": 1, "inputs": 1240, "outputs": 3, "tools": {}}
+{"arm": "with_context", "turn": 2, "kind": "skill", "passed": true, "reason": "completed", "steps": 1, "requests": 2, "inputs": 2586, "outputs": 7, "tools": {}}
+{"arm": "baseline", "turn": 2, "kind": "skill", "passed": false, "reason": "completed", "steps": 2, "requests": 5, "inputs": 6952, "outputs": 252, "tools": {"read": 1}}
+{"arm": "baseline", "turn": 3, "kind": "read", "passed": true, "reason": "completed", "steps": 2, "requests": 7, "inputs": 10202, "outputs": 292, "tools": {"read": 1}}
+{"arm": "with_context", "turn": 3, "kind": "read", "passed": true, "reason": "completed", "steps": 2, "requests": 4, "inputs": 5234, "outputs": 47, "tools": {"read": 1}}
+{"arm": "with_context", "turn": 4, "kind": "skill", "passed": true, "reason": "completed", "steps": 1, "requests": 5, "inputs": 6694, "outputs": 52, "tools": {}}
+{"arm": "baseline", "turn": 4, "kind": "skill", "passed": false, "reason": "completed", "steps": 1, "requests": 8, "inputs": 11886, "outputs": 294, "tools": {}}
+{"arm": "baseline", "turn": 5, "kind": "memory", "passed": false, "reason": "completed", "steps": 1, "requests": 9, "inputs": 13597, "outputs": 296, "tools": {}}
+{"arm": "with_context", "turn": 5, "kind": "memory", "passed": true, "reason": "completed", "steps": 1, "requests": 6, "inputs": 8107, "outputs": 55, "tools": {}}
+{"arm": "with_context", "turn": 6, "kind": "control", "passed": true, "reason": "completed", "steps": 1, "requests": 7, "inputs": 9538, "outputs": 57, "tools": {}}
+{"arm": "with_context", "compact": "compacted", "inputs": 10712, "outputs": 766, "requests": 8, "detail": ""}
+{"arm": "baseline", "turn": 6, "kind": "control", "passed": true, "reason": "completed", "steps": 1, "requests": 10, "inputs": 15325, "outputs": 298, "tools": {}}
+{"arm": "baseline", "compact": "error", "inputs": 17389, "outputs": 1069, "requests": 11, "detail": "未切换上下文：Current Work 缺少恢复细节"}
+{"arm": "baseline", "turn": 7, "kind": "memory", "passed": false, "reason": "completed", "steps": 1, "requests": 12, "inputs": 19143, "outputs": 1071, "tools": {}}
+{"arm": "with_context", "turn": 7, "kind": "memory", "passed": true, "reason": "completed", "steps": 1, "requests": 9, "inputs": 13068, "outputs": 769, "tools": {}}
+{"arm": "with_context", "turn": 8, "kind": "skill", "passed": true, "reason": "completed", "steps": 1, "requests": 10, "inputs": 15530, "outputs": 773, "tools": {}}
+{"arm": "baseline", "turn": 8, "kind": "skill", "passed": false, "reason": "completed", "steps": 1, "requests": 13, "inputs": 20925, "outputs": 1073, "tools": {}}
+{"arm": "baseline", "turn": 9, "kind": "read", "passed": true, "reason": "completed", "steps": 2, "requests": 15, "inputs": 24595, "outputs": 1112, "tools": {"read": 1}}
+{"arm": "with_context", "turn": 9, "kind": "read", "passed": true, "reason": "completed", "steps": 2, "requests": 12, "inputs": 20410, "outputs": 812, "tools": {"read": 1}}
+{"arm": "with_context", "turn": 10, "kind": "skill", "passed": true, "reason": "completed", "steps": 1, "requests": 13, "inputs": 22985, "outputs": 815, "tools": {}}
+{"arm": "baseline", "turn": 10, "kind": "skill", "passed": false, "reason": "completed", "steps": 1, "requests": 16, "inputs": 26488, "outputs": 1113, "tools": {}}
+{"arm": "baseline", "turn": 11, "kind": "memory", "passed": false, "reason": "completed", "steps": 1, "requests": 17, "inputs": 28406, "outputs": 1115, "tools": {}}
+{"arm": "with_context", "turn": 11, "kind": "memory", "passed": true, "reason": "completed", "steps": 1, "requests": 14, "inputs": 25510, "outputs": 818, "tools": {}}
+{"arm": "with_context", "turn": 12, "kind": "control", "passed": true, "reason": "completed", "steps": 1, "requests": 15, "inputs": 28053, "outputs": 820, "tools": {}}
+{"arm": "baseline", "turn": 12, "kind": "control", "passed": true, "reason": "completed", "steps": 1, "requests": 18, "inputs": 30341, "outputs": 1117, "tools": {}}
+{"arm": "baseline", "model": "deepseek-v4-flash", "score": {"memory": 0, "skill": 0, "read": 2, "control": 2}, "total": 4, "requests": 18, "reported": 18, "inputs": 30341, "outputs": 1117, "hits": 25216, "review": 1}
+{"arm": "with_context", "model": "deepseek-v4-flash", "score": {"memory": 4, "skill": 4, "read": 2, "control": 2}, "total": 12, "requests": 15, "reported": 15, "inputs": 28053, "outputs": 820, "hits": 22144, "review": 1}

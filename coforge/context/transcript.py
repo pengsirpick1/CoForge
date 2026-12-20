@@ -19,9 +19,11 @@ class Transcript:
         self.offsets = []
         self.digest = hashlib.sha256()
 
-    def append(self, source, message, *, status=None, runtime=None):
+    def append(self, source, message, *, status=None, runtime=None, execution=None):
         row = {"id": len(self.offsets) + 1, "source": source,
                "time": datetime.now(timezone.utc).isoformat(), "message": message}
+        if execution:
+            row["execution"] = execution
         if runtime:
             row["runtime"] = runtime
         if status:

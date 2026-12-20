@@ -1,6 +1,6 @@
 import argparse
 import asyncio
-from contextlib import AsyncExitStack
+from contextlib import AsyncExitStack, aclosing
 import json
 import sys
 from pathlib import Path
@@ -97,8 +97,8 @@ async def main():
     parser.add_argument("--tool-api", choices=("auto", "chat", "responses"), default="auto",
                         help="按需披露协议，默认仅官方 deepseek-flash 自动用 Responses")
     parser.add_argument("--rsi", action="store_true", help="启用已审策略和 /rsi 命令")
-    parser.add_argument("--rsi-auto", action="store_true", help="触发信号后后台调用模型生成本地候选")
-    parser.add_argument("--rsi-auto-test", action="store_true", help="额外付费重放后台生成的个人候选，需同时启用 --rsi-auto 与 --rsi-suite")
+    parser.add_argument("--rsi-auto", action="store_true", help="本地检测并提示分析，发送前需预览确认")
+    parser.add_argument("--rsi-auto-test", action="store_true", help="额外付费重放确认后提出的个人候选，需同时启用 --rsi-auto 与 --rsi-suite")
     parser.add_argument("--rsi-suite", type=Path, help="个人候选的可信评估集，放在工作区外")
     parser.add_argument("--harness", type=Path, help="工作区外的可信 Harness 发布记录 JSON")
     parser.add_argument("--git", action="store_true", help="连接当前仓库的本地 Git MCP")
@@ -179,8 +179,9 @@ async def run_cli(args, config, key, model, workspace):
               f"{exposure} | /eval 评估 | /harness 版本 | /memory 记忆 | /dream 整理 | /context 用量 | /compact 交接 | /stop 中断 | /exit 退出")
         if agent.evolution:
             stack.push_async_callback(agent.evolution.close)
-            mode = "自动提案及个人评估" if args.rsi_auto_test else "自动提案" if args.rsi_auto else "手动提案"
-            print("/rsi 进化 · " + mode)
+            mode = "轨迹提醒及个人自动评估" if args.rsi_auto_test else "轨迹提醒" if args.rsi_auto else "轨迹审核"
+            print("/rsi 进化 · " + mode + " · /trace list")
+            print(agent.harness.report())
         if args.team:
             render("team", f"{args.team.project} · {args.team.user} · 自动同步已开启，使用 /team 查看")
             agent.team = await stack.enter_async_context(Team(args.team, agent, lambda s: render("team", s)))
@@ -196,10 +197,12 @@ async def run_cli(args, config, key, model, workspace):
             if prompt.strip() == "/context":
                 render("context", agent.context_report())
                 continue
-            async for event in agent.run(prompt if args.prompt is not None else prompt.removesuffix("\n")):
-                render(*event)
-                if event.kind == "error":
-                    raise SystemExit(1)
+            request = prompt if args.prompt is not None else prompt.removesuffix("\n")
+            async with aclosing(agent.run(request)) as events:
+                async for event in events:
+                    render(*event)
+                    if event.kind == "error":
+                        raise SystemExit(1)
             print()
 
 

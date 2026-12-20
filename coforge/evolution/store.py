@@ -7,15 +7,16 @@ import re
 from uuid import uuid4
 
 from ..evaluation.collector import now
-from ..harness import digest
+from ..harness import digest, skills
 from ..memory.store import SECRET
 from ..team.server import load, save
 
+SKILL_LIMIT = 6000
 SCOPES = ("global", "project", "user")
 LIMITS = {"runtime.parallel_reads": (1, 8), "runtime.memory_tokens": (256, 4000)}
 
 
-def check(key, value):
+def check_snapshot(key, value):
     if not isinstance(key, str) or not re.fullmatch(r"(prompt|skill|memory|runtime)\.[a-z][a-z0-9_]{0,42}", key):
         raise ValueError("无效的策略类型或名称")
     if key.startswith("runtime.") and key not in LIMITS:
@@ -30,27 +31,77 @@ def check(key, value):
         raise ValueError("策略为空、过长或疑似凭据")
 
 
+def check(key, value):
+    check_snapshot(key, value)
+    if not key.startswith("skill."):
+        raise ValueError("RSI 仅允许 Skill")
+
+
 def validate_patch(p):
-    if not isinstance(p, dict) or set(p) != {"scope", "key", "value", "cause", "reason"} or p["scope"] not in SCOPES:
+    if not isinstance(p, dict) or set(p) != {"scope", "key", "value", "cause", "reason", "uncertainty"} or p["scope"] not in SCOPES:
         raise ValueError("候选字段不合法")
-    check(p["key"], p["value"])
-    for text in (p["reason"], p["cause"]):
+    value = p["value"]
+    if value is not None:
+        if not isinstance(value, dict) or set(value) != {"title", "when", "steps", "verification", "limitations"}:
+            raise ValueError("需要结构化 Skill")
+        if not isinstance(value["title"], str) or not value["title"].strip():
+            raise ValueError("需要 Skill 标题")
+        for field in ("when", "steps", "verification", "limitations"):
+            parts = value[field]
+            if not isinstance(parts, list) or not parts or any(not isinstance(t, str) or not t.strip() for t in parts):
+                raise ValueError("适用条件、步骤、验证和边界均需非空文本")
+        value = json.dumps(value, sort_keys=True, ensure_ascii=False)
+    check(p["key"], value)
+    for text in (p["reason"], p["cause"], p["uncertainty"]):
         if not isinstance(text, str) or not text.strip() or len(text) > 500 or SECRET.search(text):
-            raise ValueError("归因或理由不合法")
+            raise ValueError("归因、理由或不确定性说明不合法")
+
+
+class LayerFull(ValueError):
+    """新增会越过层预算，必须另行预览后才能考虑合并。"""
+
+
+def layer_size(policies):
+    return len(json.dumps(policies, ensure_ascii=False))
+
+
+def structured(text):
+    # 历史版本允许纯文本，不能依据相似度擅自将其视为同一流程。
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return None
+    if isinstance(data, dict) and all(isinstance(data.get(k), list)
+                                      for k in ("when", "steps", "verification", "limitations")):
+        return data
+    return None
+
+
+def procedure(value):
+    return {k: v for k, v in value.items() if k != "title"}
 
 
 def updated(policies, patch):
     validate_patch(patch)
-    result = policies.copy()
+    result = skills(policies)
     key, value = patch["key"], patch["value"]
+    adding = key not in result
+    if value is not None:
+        for name, text in result.items():
+            previous = structured(text)
+            if name != key and previous and procedure(previous) == procedure(value):
+                raise ValueError(f"同层已有相同流程 {name}，无需重复新增")
+        value = json.dumps(value, sort_keys=True, ensure_ascii=False)
     if result.get(key) == value:
         raise ValueError("策略没有变化")
     if value is None:
         del result[key]
     else:
         result[key] = value
-    if len(json.dumps(result, ensure_ascii=False)) > 6000:
-        raise ValueError("单层策略超出预算")
+    if layer_size(result) > SKILL_LIMIT:
+        if adding:
+            raise LayerFull("新增 Skill 会超过单层容量")
+        raise ValueError("修订后仍超出单层容量，请精简或保留原版")
     return result
 
 
@@ -66,6 +117,12 @@ def locked(path):
             import fcntl
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         yield  # Closing releases the OS lock even after exceptions or process failure.
+
+
+def validate_candidate(item):
+    validate_patch(item["patch"])
+    if not item.get("evidence") or item.get("schema") != 2:
+        raise ValueError("旧候选需重新标注和评估")
 
 
 class Journal:
@@ -84,6 +141,9 @@ class Journal:
         with locked(self.path):
             data = self.read()
             base = data["versions"][-1]
+            validate_patch(patch)
+            if not evidence:
+                raise ValueError("缺少轨迹标注")
             if draft:
                 for prior in data["items"].values():
                     if prior.get("draft") == draft and prior["author"] == author:
@@ -93,9 +153,9 @@ class Journal:
             if type(version) is not int or version != base["version"] or patch["scope"] != self.scope:
                 raise ValueError("候选基线已变更或范围不匹配")
             updated(base["policies"], patch)
-            item = dict(id=uuid4().hex, draft=draft, author=author, patch=patch, base=version, created=now(),
+            item = dict(id=uuid4().hex, schema=2, draft=draft, author=author, patch=patch, base=version, created=now(),
                         old=base["policies"].get(patch["key"]), evidence=evidence,
-                        risk="high" if self.scope != "user" or patch["key"].startswith("runtime.")
+                        risk="high" if self.scope != "user"
                         or patch["key"] in base["policies"] else "normal",
                         status="proposed", evaluations=[], endorsements=[author])
             data["items"][item["id"]] = item
@@ -108,7 +168,8 @@ class Journal:
         head = data["versions"][-1]
         if item["base"] != head["version"] or item["status"] not in ("proposed", "inconclusive"):
             raise ValueError("候选已处理或基线冲突")
-        return head["policies"], updated(head["policies"], item["patch"])
+        validate_candidate(item)
+        return skills(head["policies"]), updated(head["policies"], item["patch"])
 
     def assessed(self, key, pair, report):
         # Called only in the evaluator process, never by a remote action.
@@ -137,8 +198,8 @@ class Journal:
                 target = int(key)
                 if expected != head["version"] or not 1 <= target < len(versions):
                     raise ValueError("回滚目标或当前版本错误")
-                policies = versions[target-1]["policies"]
-                if policies == head["policies"]:
+                policies = skills(versions[target-1]["policies"])
+                if policies == skills(head["policies"]):
                     raise ValueError("回滚无变化")
                 reason = f"rollback v{target}"
             else:
@@ -151,6 +212,7 @@ class Journal:
                     item.update(status="rejected", reviewer=actor, reviewed=now(), rejection=reason)
                     save(self.path, data)
                     return item
+                validate_candidate(item)
                 if head["version"] != item["base"]:
                     raise ValueError("基线冲突，请重新提案评估")
                 if action == "endorse" and self.scope != "user":

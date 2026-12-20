@@ -20,8 +20,10 @@ def dispatch(root, project, user, member, acl, body):
     journal = shared(root, scope, project)
     actor = project + "/" + user
     if op == "submit":
-        return journal.propose(body["patch"], body["base"], actor, [],
-                               identifier(body["draft"]) if "draft" in body else None)
+        # 服务端仅接收匿名草稿引用，无法藉此读取或证明本地轨迹。
+        ref = identifier(body["draft"])
+        return journal.propose(body["patch"], body["base"], actor, [dict(draft=ref)],
+                               ref)
     if op == "list":
         return list(journal.read()["items"].values())[-50:]
     key = body["id"]

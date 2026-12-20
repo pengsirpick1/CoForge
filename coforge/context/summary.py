@@ -36,6 +36,14 @@ blockers 阻塞或等待中的操作，resume_at 准确的恢复位置及依据�
 9. Optional Next Step：紧接当前状态的最小下一步，若已结束则明确写无。
 """
 
+# 编号只用于解释，输出键与校验器共享同一份定义，避免模型把编号写进键名。
+_TEMPLATE = dict.fromkeys(SECTIONS, "未知")
+_TEMPLATE["All user messages"] = ""
+_TEMPLATE["Current Work"] = dict.fromkeys(PROGRESS, "未知")
+BASE_PROMPT += ("严格填写以下 JSON 模板，键名不得加编号、改写或翻译，不要套外层对象。"
+                "已知内容请替换模板中的未知。仅 All user messages 可以为空。已结束的工作写已完成，没有阻塞写无。\n"
+                + json.dumps(_TEMPLATE) + "\n")
+
 MODES = {
     "local": "仅交接给定区段的进展与边界依赖，不推断区段之外的结果。",
     "global": "交接整个有效会话。接手者只会收到交接记录，请整合先前基线和新增事实，突出最近进展。",

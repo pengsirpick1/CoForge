@@ -6,8 +6,6 @@ from .agent import Agent, Event
 from .memory import COMMANDS
 
 IDLE_SECONDS = 60
-DREAM_TURNS = 6
-IDLE = object()
 
 
 class Session:
@@ -18,11 +16,21 @@ class Session:
         self.commands = asyncio.Queue()
         self.events = asyncio.Queue()
         self.turn = None
-        self.timer = None
+        self.jobs = agent.hooks.jobs
+        self.idle_token = None
         self.dreaming = False
-        self.completed = 0
         self.approval = None
         self.agent.workspace.approve = self.confirm
+
+    async def wait_idle(self, token):
+        await asyncio.sleep(IDLE_SECONDS)
+        # 定时器只通知命令队列。会话历史仍由唯一的前台任务写入。
+        self.commands.put_nowait(token)
+
+    def arm_idle(self):
+        if self.agent.learning.can_dream and self.commands.empty():
+            self.idle_token = object()
+            self.jobs.start("idle", self.wait_idle, self.idle_token)
 
     async def confirm(self, preview):
         if self.agent.pending:
@@ -37,14 +45,8 @@ class Session:
     async def _run(self, prompt):
         self.events.put_nowait(Event("started"))
         try:
-            failed = False
             async for event in self.agent.run(prompt):
-                failed |= event.kind == "error"
                 self.events.put_nowait(event)
-            if prompt.strip() == "/dream" and not failed:
-                self.completed = 0
-            elif not failed and not prompt.lstrip().startswith("/"):
-                self.completed += 1
             if (prompt.strip() in ("/compact", "/collapse", "/dream") or
                     prompt.split()[:1] == ["/team"]) and self.agent.pending:
                 followup = self.agent.pending.pop()
@@ -58,10 +60,8 @@ class Session:
         finally:
             self.dreaming = False
             self.events.put_nowait(Event("finished"))
-            if (self.agent.auto_dream and self.completed >= DREAM_TURNS
-                    and not self.agent.memory.dream.proposals and prompt.strip() != "/dream"):
-                self.timer = asyncio.get_running_loop().call_later(
-                    IDLE_SECONDS, self.commands.put_nowait, IDLE)
+            if prompt.strip() != "/dream" and not asyncio.current_task().cancelling():
+                self.arm_idle()
 
     async def stop(self):
         if self.turn and not self.turn.done():
@@ -72,17 +72,20 @@ class Session:
         try:
             while True:
                 text = await self.commands.get()
-                if text is IDLE:
-                    if self.timer and not (self.turn and not self.turn.done()):
-                        self.timer = None
+                if not isinstance(text, str):
+                    if (text is self.idle_token and self.commands.empty() and self.agent.learning.can_dream
+                            and not (self.turn and not self.turn.done())):
+                        self.idle_token = None
                         self.dreaming = True
                         self.turn = asyncio.create_task(self._run("/dream"))
                         await asyncio.sleep(0)
                     continue
-                if self.timer:
-                    self.timer.cancel()
-                    self.timer = None
                 command = text.strip()
+                if command == "/learning":
+                    self.events.put_nowait(Event("context", self.agent.learning.report()))
+                    continue
+                self.idle_token = None
+                await self.jobs.cancel("idle")
                 if command == "/exit":
                     return
                 if self.dreaming:
@@ -96,7 +99,7 @@ class Session:
                 if command == "/context":
                     self.events.put_nowait(Event("context", self.agent.context_report()))
                     continue
-                if (command and command.split()[0] in COMMANDS | {"/rsi", "/eval", "/harness", "/compact", "/collapse", "/team"}
+                if (command and command.split()[0] in COMMANDS | {"/skills", "/trace", "/rsi", "/eval", "/harness", "/compact", "/collapse", "/team"}
                         and self.turn and not self.turn.done()):
                     self.events.put_nowait(Event("error", "请等本轮结束后再执行管理命令。"))
                     continue
@@ -113,12 +116,11 @@ class Session:
                     self.agent.pending.append(text)
                     self.events.put_nowait(Event("steering"))
                 else:
-                    self.managing_rsi = command.split()[:1] == ["/rsi"]
+                    self.managing_rsi = command.split()[:1] in (["/trace"], ["/rsi"])
                     self.turn = asyncio.create_task(self._run(text))
                     await asyncio.sleep(0)
         finally:
             await self.stop()
-            if self.timer:
-                self.timer.cancel()
+            await self.jobs.cancel("idle")
             if self.agent.evolution:
                 await self.agent.evolution.close()

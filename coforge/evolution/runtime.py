@@ -1,27 +1,24 @@
-﻿import asyncio
-import json
+﻿import json
 import re
 
 from .assessment import assess
-from .meta import propose
-from .store import Journal, SCOPES, check, locked
+from ..trajectory.review import Review
+from .store import Journal, SCOPES, SKILL_LIMIT, check_snapshot, layer_size, locked, validate_patch
 from ..memory.store import digest
 from ..team.server import load, save
 
-HELP = """/rsi propose | drafts | submit 草稿ID
+HELP = """/trace list | /trace 查看标注流程\n/rsi propose | drafts | submit 草稿ID
 /rsi list user|project|global | test 个人候选ID
 /rsi endorse project|global ID | approve 范围 ID | reject 范围 ID 理由
 /rsi rollback 范围 目标版本 当前版本 | sync"""
 
 
 class Evolution:
-    def __init__(self, agent, suite=None, auto=False, auto_test=False):
+    def __init__(self, agent, suite=None, auto_test=False):
         self.agent = agent
         self.suite = suite
-        self.auto = auto
         self.auto_test = auto_test
-        self.task = None
-        self.last = ""
+        self.trace = Review(self)
         root = agent.transcript.path.parent.parent.parent
         self.home = root / "evolution" / digest(agent.memory.store.actor)
         if self.home.resolve().is_relative_to(agent.workspace.root):
@@ -59,41 +56,28 @@ class Evolution:
                 if (type(row["version"]) is not int or row["version"] < prev["version"]
                         or (row["version"] == prev["version"] and row != prev)):
                     raise ValueError("共享版本回退或冲突")
+                if not isinstance(row["policies"], dict) or layer_size(row["policies"]) > SKILL_LIMIT:
+                    raise ValueError("共享快照超出预算")
                 for key, value in row["policies"].items():
-                    check(key, value)
+                    if value is None:
+                        raise ValueError("快照不能包含删除指令")
+                    check_snapshot(key, value)
             if any(heads[s] != previous[s] for s in heads):
                 save(self.cache, heads)
 
-    def trigger(self):
-        if not self.auto or self.agent.workspace.read_only or self.task and not self.task.done():
-            return
-        async def background():
-            try:
-                result = await propose(self)
-                if self.auto_test and result["status"] == "proposed":
-                    self.last = "评估中 " + result["id"]
-                    result = await assess(self.agent.client, self.agent.model, self.personal,
-                                          result["id"], self.suite)
-                self.last = result["status"] + " " + result.get("id", "")
-            except Exception as exc:
-                self.last = "外循环未完成 " + type(exc).__name__
-        self.task = asyncio.create_task(background())
-
     async def close(self):
-        if self.task and not self.task.done():
-            self.task.cancel()
-            await asyncio.gather(self.task, return_exceptions=True)
+        self.trace.reset()
 
     async def command(self, args):
         if not args:
-            return HELP + "\n" + self.agent.harness.report() + "\n" + self.last
+            return HELP + "\n" + self.agent.harness.report() + "\n" + self.agent.learning.report()
         op, *rest = args
         if self.agent.workspace.read_only and op not in ("list", "drafts"):
             raise ValueError("只读会话禁止进化操作")
         if op == "propose" and not rest:
-            if self.task and not self.task.done():
-                raise ValueError("后台分析中")
-            result = await propose(self)
+            result = self.trace.propose()
+            if self.auto_test and result["status"] == "proposed":
+                result = await assess(self.agent.client, self.agent.model, self.personal, result["id"], self.suite)
         elif op == "drafts" and not rest:
             result = [load(p, {}) for p in (self.home / "drafts").glob("*.json")]
         elif op == "sync" and not rest:
@@ -104,15 +88,18 @@ class Evolution:
             draft = load(path, {})
             if draft.get("status") != "local_draft":
                 raise ValueError("无此草稿或已经提交")
+            if draft.get("schema") != 2 or not draft.get("evidence"):
+                raise ValueError("旧草稿需重新标注")
             patch = draft["patch"]
+            validate_patch(patch)
+            self.trace.verify_saved(draft)
             result = await self.post(dict(op=op, scope=patch["scope"], base=draft["base"], patch=patch,
                                           draft=draft["id"]))
             save(path, dict(draft, status="submitted", remote=result["id"]))
         elif op == "test" and len(rest) == 1:
-            if self.auto_test and self.task and not self.task.done():
-                raise ValueError("后台评估中，请稍后再试")
             if not self.suite:
                 raise ValueError("请指定 --rsi-suite")
+            self.trace.verify_saved(self.personal.read()["items"][rest[0]])
             result = await assess(self.agent.client, self.agent.model, self.personal, rest[0], self.suite)
         elif rest and rest[0] in SCOPES:
             scope, *params = rest
@@ -134,15 +121,12 @@ class Evolution:
             elif op == "list":
                 result = self.personal.read()
             else:
+                if op == "approve":
+                    self.trace.verify_saved(self.personal.read()["items"][body["id"]])
                 result = self.personal.decide(op, body["id"], self.agent.memory.store.actor,
                                               body.get("reason", ""), expected=body.get("base"))
         else:
             raise ValueError(HELP)
-        if op == "list" and rest[0] != "user":
-            save(self.home / (rest[0] + "-lessons.json"), [
-                dict(patch=i["patch"], status=i["status"], rejection=i.get("rejection"),
-                     decision=[e["summary"]["reason"] for e in i["evaluations"][-1:]])
-                for i in result[-4:]])
         self.stage()
         return json.dumps(result, ensure_ascii=False, indent=2)
 

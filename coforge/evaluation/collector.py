@@ -6,6 +6,7 @@ import json
 from time import perf_counter
 from uuid import uuid4
 
+from ..hooks import HookEvent, Phase
 from ..memory.store import SECRET
 from ..tools import ToolFailure
 
@@ -20,6 +21,10 @@ def now():
 class Turn:
     def __init__(self, agent):
         self.start = perf_counter()
+        self.id = uuid4().hex
+        self.steps = []
+        self.reason = ""
+        self.step_start = None
         self.tool_names = {t["function"]["name"] for t in agent.workspace.schemas} | {
             "tool_search", "tool_execute", "read_result", "read_transcript", "memory_read"}
         self.first = len(agent.transcript.offsets) + 1
@@ -31,6 +36,22 @@ class Turn:
         self.repeated = self.blocked = self.cancelled = self.compactions = self.steering = 0
         self.calls = {}
         self.outcome = "interrupted"
+
+    async def start_step(self, hooks):
+        await self.end_step(hooks, "continued")
+        self.step_start = perf_counter()
+        self.steps.append(dict(number=len(self.steps)+1, attempts=0))
+        await hooks.emit(HookEvent(Phase.STEP_START, turn_id=self.id, step=len(self.steps)))
+
+    async def end_step(self, hooks, outcome):
+        if self.step_start is None:
+            return
+        current = self.steps[-1]
+        current.update(outcome=outcome, elapsed_ms=round((perf_counter()-self.step_start)*1000))
+        self.step_start = None
+        await hooks.emit(HookEvent(Phase.STEP_END, turn_id=self.id, step=current["number"],
+                                   outcome=outcome, attempts=current["attempts"],
+                                   reason=self.reason or current.get("recovery", outcome)))
 
     def record(self, message, source):
         if source == "user":
@@ -68,7 +89,7 @@ class Turn:
         namespace = team.endpoint.rsplit("/v1/", 1)[0] if team else "local"
         def tag(value):
             return sha256(value.encode()).hexdigest()[:24]
-        return dict(kind="turn", id=uuid4().hex, time=now(), model=agent.model,
+        return dict(kind="turn", id=self.id, steps=self.steps, reason=self.reason or self.outcome, time=now(), model=agent.model,
                     actor=tag(namespace + "/" + store.actor), project=tag(namespace + "/" + project), session=store.session,
                     first=self.first, last=len(agent.transcript.offsets),
                     runtime_start=self.runtime, runtime_end=agent._runtime(),

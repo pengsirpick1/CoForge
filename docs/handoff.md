@@ -1,6 +1,8 @@
-# 多端开发交接 · 2026-12-17
+# 多端开发交接
 
-## 最先核对源码
+当前 V5.2 的开发分支为 `codex/skill-rsi`。同步后先核对 [Runtime](runtime.md)、[Skill RSI](evolution.md) 和下方离线检查。团队使用时请同步更新客户端与 Hub，旧版非 Skill 策略只保留历史。
+
+## 历史工作区快照（V5.1）
 
 交接时本机路径为 `C:\learning\graph engineering\CoForge`。Git 根目录是 CoForge，父目录包含其他独立项目。交接时分支 main，HEAD 为 `9237cfd`（V1.0），没有配置 Git 远端。V5.1 主要存在于已修改和未跟踪文件中。**仅拿到该提交，或只复制 git diff 的输出，都会缺少后续实现。** 这是当时的观察，换机后请以实际检查为准。
 
@@ -37,7 +39,8 @@ git ls-files --others --exclude-standard
 python -m venv .venv
 $py = ".\.venv\Scripts\python.exe"
 & $py -m pip install -r requirements.txt
-& $py -m pip install -r requirements-git.txt
+& $py -m venv .venv/git-server
+& .\.venv\git-server\Scripts\python.exe -m pip install -r requirements-git.txt
 & $py -m coforge --help
 & $py -m coforge.evaluation examples/evaluation.json --check
 & $py -m unittest discover -s tests -v
@@ -51,9 +54,9 @@ $py = ".\.venv\Scripts\python.exe"
 - 单机 Project Memory 的项目标识依赖工作区路径。换机或换工作树会改变标识。个人会话、审批记录、评估日志和本地进化记录不会仅因 Git 同步而出现。团队启用范围参见[协作说明](team.md)。
 - 不提交 .env、令牌、个人 MCP 配置、Hub ACL、真实会话、私人评估集、用户记忆或 ~/.coforge。已公开的 rsi01 使用合成文件，后续真实项目实验需另行审查数据。
 
-## 当前暂停点
+## V5.1 实验归档说明
 
-已完成 V5.1 及[首轮项目记忆实验](rsi01.md)。本轮只整理资料。没有批准或发布该实验候选。尚未开展多代 RSI、跨仓库泛化、并发参数调优和真实长会话压缩收益实验。这些是可选研究方向，待用户指定后再做。
+已完成 V5.1 及[首轮项目记忆实验](rsi01.md)。没有批准或发布该实验候选。V5.2 已补充预置经验跨压缩的合成任务对照。多代 RSI、跨仓库泛化与真实项目的长期收益仍待验证。这些是可选研究方向，待用户指定后再做。
 
 下一次交接可按下表记录。
 

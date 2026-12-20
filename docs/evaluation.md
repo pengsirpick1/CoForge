@@ -2,6 +2,8 @@
 
 ## 在线采集
 
+普通任务开始时分配 id。结束时新增 reason 与 steps 数组，旧记录缺少这些字段时按未知处理。每项记录步骤号、主模型请求尝试数、耗时与结果，并按需记录调用数、恢复操作、重试原因或重复周期。步骤数与用量中的请求数可能不同，后者还会计入摘要调用。详见 [Runtime](runtime.md)。
+
 每次主循环执行普通提问，生成一个 turn。中途追加的用户输入属于同一轮，/memory、/dream、/compact、/eval 等管理操作单独执行。每轮结束在本会话 transcript.jsonl 旁追加 evaluation.jsonl。写入失败保留内存中的最后一轮，/eval 显示告警。团队归档只同步原有审阅数据，不上传此文件。
 
 | 命令 | 行为 |
@@ -21,7 +23,7 @@ completed 仅表示主循环结束。error 与 interrupted 分别记录异常结
 复制 [示例](../examples/evaluation.json) 的结构。发布时将真实留出集放在只有评估进程能读的独立目录。示例公开，仅用于检查接线。套件是 JSON 数组，各项有唯一 id、split、origin、prompt、files、checks。
 
 - development 用于诊断和改进，regression 用于防退化，holdout 用于检验泛化。相同提问和初始文件不能重复出现。语义近似问题仍需人工去重。
-- origin 为 manual 或 trace。草稿只含按顺序拼接的用户原文和空断言，不会自动拷贝工作区。凭据检测有局限，必须人工脱敏并补齐当时的最小文件快照、验收条件。把审阅后的对象放入数组，空断言会被拒绝。
+- origin 为 manual 或 trace，holdout 仅接受 manual。同一候选按留出题目和初始文件指纹登记评估尝试，取消或异常也占用一次。重试需换独立留出集。该检查不能识别语义近似题或跨候选试探。草稿只含按顺序拼接的用户原文和空断言，不会自动拷贝工作区。凭据检测有局限，必须人工脱敏并补齐当时的最小文件快照、验收条件。把审阅后的对象放入数组，空断言会被拒绝。
 - files 是相对路径到 UTF-8 文件正文的映射。checks 支持 file_equals、file_contains、python_syntax、absent、answer_contains。文件检查需要 path，文本比较需要 value。语法检查只解析 AST，不执行生成代码。评估器不会把断言交给 Agent。每个用例只使用自己的初始文件，不复原整段会话的时间线。
 
 ## 运行比较

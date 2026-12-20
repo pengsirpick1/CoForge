@@ -28,7 +28,7 @@
 
 ## Dreaming
 
-交互模式累计完成 6 轮普通对话并空闲 60 秒后，Session 调度一次整理。自动整理被新输入中断时不会推进游标。可使用 --no-auto-dream 关闭，或在空闲时输入 /dream 主动触发。只读会话不整理。自动触发只适用于交互式 Session。
+未启用 RSI 的交互会话累计完成 6 轮普通对话、空闲 60 秒且没有待审记忆时，Session 根据统一调度器的资格检查启动一次整理。/learning 可查看状态。自动整理被新输入中断时不会推进游标。可使用 --no-auto-dream 关闭，或在空闲时输入 /dream 主动触发。只读会话不整理。自动触发只适用于交互式 Session。
 
 1. 校验本会话 transcript，按记录号读取上次成功整理后的用户消息和普通助手答复。跳过工具、Hook、摘要、疑似凭据及超过 8000 字符的单条消息。每批最多 24000 个正文字符，剩余部分可再次 /dream。仅凭据模式匹配无法保证过滤全部敏感数据。
 2. 取最近 50 条现有记忆及删除版本作为对照。使用主模型生成最多 5 条新增或修订建议，不提供工具。模型用量计入 /context。记录号必须指向本批次的真实用户消息，程序无法判断原文是否充分支持模型结论。
@@ -54,4 +54,4 @@
 | session / project | 写入时的会话 ID 和工作区标识 |
 | source / evidence / model | 来源、依据与使用的模型 |
 
-manual 由用户输入理由，dreaming 关联原会话 transcript 的记录号，rollback 引用目标版本。rsi 是为后续受信任评测代码保留的来源，调用 MemoryStore.commit 时必须提供评测依据。当前没有自动 RSI 评测或自修改循环。模型不能通过候选 JSON 指定作者、时间或伪造来源。
+manual 由用户输入理由，dreaming 关联原会话 transcript 的记录号，rollback 引用目标版本。rsi 是为后续受信任评测代码保留的来源，调用 MemoryStore.commit 时必须提供评测依据。启用 RSI 后关闭空闲自动整理，仍可显式运行 /dream。通过 /trace confirm 形成的 Memory 候选复用 dreaming 审核，evidence 保存标注 ID，完整记录号仅留在本地会话 annotations 下。详见 [轨迹审核](evolution.md)。模型不能通过候选 JSON 指定作者、时间或伪造来源。
