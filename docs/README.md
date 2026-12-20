@@ -2,7 +2,7 @@
 
 当前开发版本为 **V5.2**。CoForge 是本地优先的命令行 Coding Agent。一个用户在自己的工作区完成编码，协作服务提供状态提醒、记忆同步、审阅与策略分发。多端接手先读[工作区交接](handoff.md)，查看实验结果读[首轮真实 RSI 对照](rsi01.md)。
 
-原始设计见[基于轨迹的 Memory 沉淀与 Skill RSI](skill-rsi-design.md)。当前操作与兼容边界见 [Skill RSI](evolution.md)，轨迹入口见 [选择与审核](../coforge/trajectory/review.py)。
+原始设计见[基于轨迹的 Memory 沉淀与 Skill RSI](skill-rsi-design.md)。当前操作与兼容边界见 [Skill RSI](evolution.md)，四职责接口与权限见 [Skill-level RSI 架构](skill-rsi-architecture.md)，轨迹入口见 [选择与审核](../coforge/trajectory/review.py)。
 
 [Runtime 执行边界与 DeepSeek 实测](runtime.md) 涵盖 Turn、Step、重复检测、重试、后台任务、Skill 按需选择和 [P2 调度与长会话对照](runtime.md#p2)。
 
@@ -17,7 +17,7 @@
 | 记忆怎么写、如何撤销、Dreaming 做什么 | [记忆](memory.md) | [版本存储](../coforge/memory/store.py)、[Dreaming](../coforge/memory/dream.py)、[测试](../tests/test_memory.py) |
 | 同事改动、离线冲突、Mentor 可见范围 | [团队协作](team.md) | [客户端](../coforge/team/client.py)、[Hub](../coforge/team/server.py)、[测试](../tests/test_team.py) |
 | 如何判定任务成功或退化 | [V5.0 Evaluation](evaluation.md) | [采集](../coforge/evaluation/collector.py)、[评估器](../coforge/evaluation/benchmark.py)、[测试](../tests/test_evaluation.py) |
-| 谁能提出、评估、发布和回滚策略 | [V5.2 Skill RSI](evolution.md) | [Meta Agent](../coforge/evolution/meta.py)、[发布记录](../coforge/evolution/store.py)、[共享审核](../coforge/evolution/hub.py)、[测试](../tests/test_evolution.py) |
+| 谁能提出、评估、发布和回滚策略 | [V5.2 Skill RSI](evolution.md) | [Skill-level RSI 架构](skill-rsi-architecture.md)、[Analyst](../coforge/evolution/analyst.py)、[Evaluator](../coforge/evolution/evaluator.py)、[发布控制](../coforge/evolution/controller.py)、[测试](../tests/test_evolution.py) |
 
 ## 一条任务怎样经过系统
 

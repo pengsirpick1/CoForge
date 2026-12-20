@@ -4,7 +4,9 @@ import re
 from uuid import uuid4
 
 from .reader import clip, fragment, validate_selection
+from ..evolution.analyst import TrajectoryAnalyst
 from ..evolution.meta import analyze
+from ..evolution.candidate import SkillCandidateBuilder
 from ..evolution.store import LayerFull, SKILL_LIMIT, layer_size, structured, updated
 from ..harness import digest, skills
 from ..memory.store import validate
@@ -62,6 +64,7 @@ class Review:
     def __init__(self, engine):
         self.engine = engine
         self.agent = engine.agent
+        self.candidates = SkillCandidateBuilder()
         self.reset()
 
     def reset(self):
@@ -265,12 +268,12 @@ class Review:
             raise ValueError("请先 /trace confirm 确认 Skill 标注")
         evidence = [self.evidence(draft)]
         data = draft["annotation"]
-        patch = dict(data["patch"], uncertainty=data["uncertainty"])
+        patch = self.candidates.validate(data)
         if patch["scope"] == "user":
             item = self.engine.personal.propose(patch, draft["base"], self.agent.memory.store.actor, evidence)
         else:
-            item = dict(id=draft["id"], patch=patch, base=draft["base"], old=draft["old"],
-                        status="local_draft", evidence=evidence, schema=2)
+            item = self.candidates.build(data, base=draft["base"], old=draft["old"], evidence=evidence)
+            item["id"] = draft["id"]
             save(self.engine.home / "drafts" / (item["id"] + ".json"), item)
         self.agent.learning.resolve(evidence[0]["turn"])
         self.reset()

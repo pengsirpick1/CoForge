@@ -149,9 +149,16 @@ class Harness:
         self.active = latest
 
     def system(self, template, *, rebuild=False):
-        release = (self.pending or self.active) if rebuild else self.base
-        extra = policy_text(release.policies)
+        extra = self.prompt_policy(rebuild=rebuild)
         return template + ("\n" + extra if extra else "")
+
+    def prompt_policy(self, *, rebuild=False):
+        release = (self.pending or self.active) if rebuild else self.base
+        return policy_text(release.policies)
+
+    def prompt_policy_version(self, *, rebuild=False):
+        release = (self.pending or self.active) if rebuild else self.base
+        return f"v{release.version}:{release.fingerprint}"
 
     def consolidate(self, boundary=1):
         self.base = self.active = self.pending or self.active

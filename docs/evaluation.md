@@ -1,5 +1,7 @@
 ﻿# V5.0 Evaluation
 
+Skill RSI 的评估职责见 [Skill-level RSI 架构](skill-rsi-architecture.md)。Evaluator 只接收冻结的候选键和评测套件，不能接受 Meta Agent 的自评、修改 grader 或直接发布候选。
+
 ## 在线采集
 
 普通任务开始时分配 id。结束时新增 reason 与 steps 数组，旧记录缺少这些字段时按未知处理。每项记录步骤号、主模型请求尝试数、耗时与结果，并按需记录调用数、恢复操作、重试原因或重复周期。步骤数与用量中的请求数可能不同，后者还会计入摘要调用。详见 [Runtime](runtime.md)。

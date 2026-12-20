@@ -2,6 +2,8 @@
 import re
 
 from .assessment import assess
+from .controller import SkillReleaseController
+from .evaluator import SkillEvaluator
 from ..trajectory.review import Review
 from .store import Journal, SCOPES, SKILL_LIMIT, check_snapshot, layer_size, locked, validate_patch
 from ..memory.store import digest
@@ -24,6 +26,8 @@ class Evolution:
         if self.home.resolve().is_relative_to(agent.workspace.root):
             raise ValueError("RSI 存储须在工作区外")
         self.personal = Journal(self.home / "user.json", "user")
+        self.evaluator = SkillEvaluator(agent.client, agent.model, self.personal)
+        self.release = SkillReleaseController(self.personal, agent.memory.store.actor)
         self.cache = self.home / "shared.json"
         self.stage()
 
@@ -38,7 +42,7 @@ class Evolution:
         agent = self.agent
         agent.harness.stage(self.heads(), len(agent.history))
         if len(agent.history) == 1:
-            agent.history[0] = dict(role="system", content=agent.harness.system(agent.template))
+            agent.history[0] = dict(role="system", content=agent._assemble_prompt().text)
 
     async def post(self, body):
         if self.agent.team is None:
@@ -77,7 +81,7 @@ class Evolution:
         if op == "propose" and not rest:
             result = self.trace.propose()
             if self.auto_test and result["status"] == "proposed":
-                result = await assess(self.agent.client, self.agent.model, self.personal, result["id"], self.suite)
+                result = await self.evaluator.evaluate(result["id"], self.suite)
         elif op == "drafts" and not rest:
             result = [load(p, {}) for p in (self.home / "drafts").glob("*.json")]
         elif op == "sync" and not rest:
@@ -100,7 +104,7 @@ class Evolution:
             if not self.suite:
                 raise ValueError("请指定 --rsi-suite")
             self.trace.verify_saved(self.personal.read()["items"][rest[0]])
-            result = await assess(self.agent.client, self.agent.model, self.personal, rest[0], self.suite)
+            result = await self.evaluator.evaluate(rest[0], self.suite)
         elif rest and rest[0] in SCOPES:
             scope, *params = rest
             body = dict(op=op, scope=scope)
@@ -123,8 +127,12 @@ class Evolution:
             else:
                 if op == "approve":
                     self.trace.verify_saved(self.personal.read()["items"][body["id"]])
-                result = self.personal.decide(op, body["id"], self.agent.memory.store.actor,
-                                              body.get("reason", ""), expected=body.get("base"))
+                if op == "approve":
+                    result = self.release.approve(body["id"], expected=body.get("base"))
+                elif op == "reject":
+                    result = self.release.reject(body["id"], body.get("reason", ""))
+                else:
+                    result = self.release.rollback(body["id"], expected=body.get("base"))
         else:
             raise ValueError(HELP)
         self.stage()

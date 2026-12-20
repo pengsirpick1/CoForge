@@ -1,8 +1,10 @@
 # V5.2 基于轨迹的 Skill RSI
 
-## 两个角色怎样配合
+完整职责、接口和权限边界见 [Skill-level RSI 架构](skill-rsi-architecture.md)。当前 RSI 只进化 `skill.*`，Task Agent runtime、Evaluator、评测集和发布控制器属于固定可信基座。
 
-Task Agent 使用固定的编码助手提示词，通过工具调用循环与用户交互。Meta Agent 共用同一模型配置，单独发起无工具的 JSON 请求，用独立的系统提示词审查已选轨迹。它只能提出假设，独立评估和有权限的人工审核决定能否发布。
+## 四个职责怎样配合
+
+Task Agent 使用固定的编码助手提示词，通过工具调用循环与用户交互。外循环分为 Trajectory Analyst、Skill Candidate Builder、Skill Evaluator 和 Skill Release Controller。Analyst 只审查宿主选择的轨迹并提出假设；Builder 负责纯校验和草稿构造；Evaluator 在冻结的 baseline/candidate 上独立重放；Release Controller 只执行有权限的审核、发布和回滚。
 
 启用 RSI 后，每完成一轮普通任务，Ledger 更新本地统计。每累计 10 轮、当前轮执行错误、权限拦截，或本轮失败的工具在最近 10 轮累计失败至少 2 次，都会提示检查轨迹。中断时不弹出提醒。/eval fail 和 /eval correction 会立即提示。一次任务内的多次模型请求不分别计轮。只有 /trace analyze 才调用 Meta Agent，一次分析一轮的选定片段。/dream 是单独的 Memory 整理请求。
 
