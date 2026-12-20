@@ -40,6 +40,7 @@ def validate(cases):
         if (not isinstance(case["id"], str) or not re.fullmatch(r"[\w.-]{1,80}", case["id"])
                 or case["id"] in ids or case["split"] not in SPLITS
                 or case["origin"] not in ("manual", "trace")
+                or (case["origin"] == "trace" and case["split"] == "holdout")
                 or not isinstance(case["prompt"], str) or not case["prompt"].strip()
                 or not isinstance(case["files"], dict)
                 or any(not safe_path(k) or not isinstance(v, str) for k, v in case["files"].items())

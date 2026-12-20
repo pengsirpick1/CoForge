@@ -108,7 +108,9 @@ class Memory:
         cmd = args[0]
         pending = self.dream.proposals
         if cmd == "/dream" and len(args) == 1:
-            result = await self.dream.run(agent)
+            with agent.learning.reserve("dream"):
+                result = await self.dream.run(agent)
+            agent.learning.completed = 0
             return result + ("\n" + dump(self.dream.review) if self.dream.proposals else "")
         if cmd == "/memory":
             if args[1:] == ["pending"]:

@@ -33,11 +33,11 @@ def batches(calls, limit=4):
 
 
 async def execute_batch(workspace: Workspace, batch, results: dict[str, str], hooks: Hooks, pending,
-                        *, visible, search, transcript, memory=None):
+                        *, visible, search, transcript, memory=None, turn_id="", step=0):
     # Preserve already completed results if the turn is interrupted mid-batch.
     async def execute(call):
         fn = call["function"]
-        fields = dict(tool=fn["name"], call_id=call["id"], arguments=fn["arguments"])
+        fields = dict(tool=fn["name"], call_id=call["id"], arguments=fn["arguments"], turn_id=turn_id, step=step)
         try:
             args = json.loads(fn["arguments"])
             name = fn["name"]

@@ -396,11 +396,13 @@ class TestAgent(unittest.IsolatedAsyncioTestCase):
         agent.hooks.register(Phase.PRE, read_only)
         async with agent.hooks:
             _ = [e async for e in agent.run("check")]
-        self.assertEqual(seen, [(Phase.START, ""), (Phase.PRE, "g"), (Phase.POST, "g"),
+        self.assertEqual(seen, [(Phase.START, ""), (Phase.TURN_START, ""),
+                                (Phase.STEP_START, ""), (Phase.PRE, "g"), (Phase.POST, "g"),
                                 (Phase.PRE, "w"), (Phase.FAILURE, "w"),
                                 (Phase.PRE, "e"), (Phase.FAILURE, "e"),
                                 (Phase.PRE, "s"), (Phase.FAILURE, "s"),
-                                (Phase.STOP, ""), (Phase.END, "")])
+                                (Phase.STEP_END, ""), (Phase.STEP_START, ""),
+                                (Phase.STOP, ""), (Phase.STEP_END, ""), (Phase.TURN_END, ""), (Phase.END, "")])
         self.assertEqual(list(self.root.iterdir()), [])
         self.assertIn("Blocked", self.requests[-1]["messages"][-1]["content"])
 
@@ -500,6 +502,14 @@ class TestAgent(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([m["tool_call_id"] for m in results], list("abcd"))
         self.assertEqual([m["content"] for m in results], ["read", "Error: unavailable", "edit", "read"])
         self.assertEqual([e.value for e in events if e.kind == "result"], [m["content"] for m in results])
+        from coforge.trajectory.reader import fragment, validate_selection
+        data = fragment(agent, 1)
+        validate_selection(data)
+        timings = [e["execution"] for e in data["events"] if e["role"] == "tool"]
+        self.assertEqual([t["completion"] for t in timings], [2, 1, 3, 4])
+        self.assertEqual([t["dispatch"] for t in timings], [1, 2, 3, 4])
+        with self.assertRaises(ValueError):
+            validate_selection(fragment(agent, 1, "2-3"))
 
     async def test_controls_during_parallel_reads(self):
         for interrupt in (False, True):
