@@ -1,6 +1,6 @@
 # CoForge V5.2 · 支持轨迹审核与技能迭代的命令行 Coding Agent
 
-CoForge 在本地工作区执行编码任务。用户可以检查每次工具调用，纠正执行偏差，并将经验保存为项目约定或可复用的操作步骤。后续任务按需加载已审核的技能（Skill）。
+CoForge 是一个本地优先、评测驱动的 Coding Agent Harness。它执行编码任务，记录完整轨迹，并通过 Skill-level RSI 从已验证的经验中改进后续任务行为。Task Agent runtime、工具权限、Evaluator 和 Release Controller 属于固定可信基座，当前只允许 `skill.*` 策略进化。
 
 **技术栈**　Python 3.13+ · asyncio · OpenAI SDK · DeepSeek API · MCP · JSONL
 
@@ -11,11 +11,12 @@ CoForge 在本地工作区执行编码任务。用户可以检查每次工具调
 | 功能 | 已实现的机制 | 实现与使用说明 |
 | --- | --- | --- |
 | 任务执行 | Task Agent 组装系统提示词、历史、记忆、匹配的 Skill 和工具定义。模型返回调用请求，运行时在本地调度工具，按调用 ID 回填结果，继续生成或结束本轮。 | [主循环](coforge/agent.py) · [运行时](docs/runtime.md) |
+| Prompt Assembly | 系统提示词由可追踪 sections 组装，记录来源、版本、作用域和注入策略，并划分静态缓存前缀与动态上下文。 | [Assembler](coforge/prompt/assembler.py) · [Prompt sections](coforge/prompt/sections.py) · [架构说明](docs/skill-rsi-architecture.md) |
 | 工具与权限 | 内置文件检索、编辑和 Shell，支持 Git、GitHub 及自定义 MCP 服务。连续只读文件操作最多 4 路并发，写操作、Shell 和 MCP 逐次审批。Shell 使用当前用户权限。 | [调度器](coforge/scheduler.py) · [MCP 接入](coforge/mcp_client.py) |
 | 异常恢复 | 支持追加指令、主动中断、重复操作检测和建流前有限重试。取消未执行的调用时补齐结果，流式输出开始后禁止自动重放。 | [执行控制](coforge/runtime.py) · [生命周期 Hook](coforge/hooks.py) |
 | 长会话管理 | 五层机制依次处理大结果外置、早期探索裁剪、过期结果衰减、局部投影和全局摘要。原始记录可回读，全局摘要通过校验后才切换历史。 | [上下文模块](coforge/context/) · [前缀与版本](docs/prefix.md) |
 | 分层记忆 | Session、User、Project 分别保存会话进度、个人偏好和项目约定。空闲整理（Dreaming）生成待审候选，用户可确认、拒绝或回滚。 | [记忆管理](docs/memory.md) · [后台调度](coforge/learning.py) |
-| 技能迭代（RSI） | Meta Agent 使用独立提示词审查用户选定的轨迹，无工具权限。支持新增、修订、同层相同流程去重和容量超限时的合并建议。每轮按相关性和预算选取最多 3 个已激活技能。 | [轨迹审核](coforge/trajectory/review.py) · [技能选择](coforge/context/skill_selection.py) · [审核流程](docs/evolution.md) |
+| 技能迭代（Skill-level RSI） | 外循环拆为 Trajectory Analyst、Skill Candidate Builder、Skill Evaluator 和 Skill Release Controller。只进化 `skill.*`；候选经过证据校验、隔离评测、回归保护和有权限审核后发布。 | [四职责架构](docs/skill-rsi-architecture.md) · [Analyst](coforge/evolution/analyst.py) · [Evaluator](coforge/evolution/evaluator.py) · [Release Controller](coforge/evolution/controller.py) |
 | 评估与发布 | 记录任务反馈、工具执行和 Token 用量。在相同文件快照上比较基线与候选的正确性、稳定性和成本，通过独立评估后进入人工审核。支持个人、项目、全局版本与回滚。 | [评估方法](docs/evaluation.md) · [版本存储](coforge/evolution/store.py) |
 | 团队协作 | 可选 Hub 提供文件活动提醒、授权会话审阅、项目记忆同步和离线冲突处理。审阅会话与发布技能分别授权，源码交付仍由 Git 管理。 | [团队配置与权限](docs/team.md) |
 
@@ -24,13 +25,13 @@ CoForge 在本地工作区执行编码任务。用户可以检查每次工具调
 例如，用户指出“改配置项时还要同步检查示例文件”。这条反馈可以形成一项带验证步骤的项目技能。
 
 1. **记录与选择**　启用 `--rsi` 后，`/eval correction` 触发本地提醒。用户选择相关记录，用 `/trace preview` 检查待发送内容。
-2. **分析与确认**　用户执行 `/trace analyze` 后，Meta Agent 才会收到所选片段。用户核对草稿和证据，确认后通过 `/rsi propose` 提交技能候选。
-3. **评估与审核**　独立评估器对照旧版和候选。项目级技能还需成员确认、服务端评估和有发布权限的 Mentor 审核。
+2. **分析与确认**　用户执行 `/trace analyze` 后，Trajectory Analyst 才会收到所选片段。用户核对草稿和证据，Candidate Builder 校验后通过 `/rsi propose` 提交技能候选。
+3. **评估与审核**　Skill Evaluator 对照旧版和候选。项目级技能还需成员确认、服务端评估和有发布权限的 Mentor 审核。
 4. **激活与复用**　发布并同步后，新会话或成功的全局压缩会加载新版本。后续配置任务匹配到该技能时，运行时将其作为独立参考消息提供给 Task Agent，系统提示词与工具权限保持不变。
 
 ## 工程验证
 
-- **离线回归**　V5.2 通过 113 项测试。[长会话测试](tests/test_learning.py) 扩展至 1,000 轮模拟交互、1,000 次纠正和 50 次全局压缩，验证用户原文一致、待审提醒最多 10 条、结束后无后台任务残留。
+- **离线回归**　V5.2 当前通过 123 项测试，覆盖 Agent Loop、Prompt Assembly、上下文管理、Memory、Skill-level RSI、独立评估和团队协作。[完整测试](tests/) · [Prompt Assembly 测试](tests/test_prompt.py) · [Skill RSI 角色测试](tests/test_evolution_roles.py)
 - **真实模型对照**　使用 DeepSeek V4 Flash 在两个隔离工作区各运行 12 轮合成任务，第 6 轮后均执行一次全局压缩。[实验设置与失败记录](docs/runtime.md#p2) · [逐轮数据](experiments/runtime_p2/comparison.jsonl)
 
 | 实验条件 | 项目约定题 | 通用对照题 | API 请求 | 输入 Token | 输出 Token |
